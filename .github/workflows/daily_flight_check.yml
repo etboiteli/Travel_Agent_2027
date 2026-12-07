@@ -1,0 +1,56 @@
+name: Daily 2027 Flight Price Check
+
+on:
+  schedule:
+    # 每天 00:30 UTC = 台灣時間 (UTC+8) 早上 08:30 自動執行
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-flight-check
+  cancel-in-progress: false
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Taipei
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run 0-token rule validation (pre-check)
+        run: python validate_rules.py
+
+      - name: Fetch 2027 flight prices and build index.html
+        run: python fetch_prices.py
+
+      - name: Run 0-token output verification (post-check)
+        run: python validate_rules.py --check-output
+
+      - name: Commit and push updated dashboard & history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html flight_history.csv daily_digest.md dashboard_data.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: daily 2027 flight prices update ($(date +'%Y-%m-%d %H:%M CST'))"
+            git push
+          fi
