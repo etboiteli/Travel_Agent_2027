@@ -1,0 +1,479 @@
+# 2027 多目的地機票與旅遊靈感追蹤系統 — 核心目的地與跳板路網設定 (travel_network.yaml)
+# 嚴格鎖定 6 大核心目的地；移除沖繩、首爾、香港等無關目的地，不推薦純東京／純大阪購物行程。
+
+defaults:
+  origin: TPE
+  adults: 2
+  children: 0
+  infants_in_seat: 0
+  infants_on_lap: 0
+  seat: economy
+  max_stops: 1
+  currency: TWD
+  price_basis: per_person_tax_included  # 每人含稅台幣
+
+rules:
+  # 跳板 CP 值過濾器：跳板總價（機票 + 行李 + 地面交通費）必須比直飛核心便宜至少 NT$2,000，
+  # 或是組成「不走回頭路開口大環線」，否則直接過濾不顯示。
+  hub_min_savings_twd: 2000
+  # 輕旅行（天數 <= 4 天）物理時間過濾：凡單程地面接駁 > 2.0 小時的跳板組合一律淘汰不顯示。
+  short_trip_max_days: 4
+  short_trip_max_one_way_hub_transit_hours: 2.0
+  # 5~12 天假期廉航外加來回託運行李費（單程 1,300 / 來回 2,600）；3~4 天輕旅行為 0 元裸票。
+  lcc_roundtrip_baggage_twd: 2600
+  lcc_oneway_baggage_twd: 1300
+  # 避開中國十一黃金週
+  china_blackout:
+    start: "2027-09-30"
+    end: "2027-10-07"
+    reason: "避開中國十一連假 (9/30~10/7) 人潮與高價"
+  # 哈爾濱 1 次轉機標籤規則
+  harbin_layover:
+    smooth_max_hours: 4.5
+    sightseeing_min_hours: 13.0
+    sightseeing_max_hours: 24.0
+    sightseeing_cities: ["深圳", "廣州", "北京"]
+    sightseeing_airports: ["SZX", "CAN", "PEK", "PKX"]
+    overnight_min_hours: 6.0
+    overnight_max_hours: 12.0
+  # 廉航辨識關鍵字（傳統航空已內含託運行李，不重複加價）
+  lcc_airlines:
+    - "台灣虎航"
+    - "酷航"
+    - "樂桃"
+    - "捷星"
+    - "亞洲航空"
+    - "全亞洲航空"
+    - "泰亞洲航空"
+    - "春秋航空"
+    - "越捷"
+    - "泰越捷"
+    - "濟州航空"
+    - "德威航空"
+    - "真航空"
+    - "釜山航空"
+    - "易斯達"
+    - "香港快運"
+    - "宿霧太平洋"
+    - "獅航"
+    - "Tigerair"
+    - "Scoot"
+    - "Peach"
+    - "Jetstar"
+    - "AirAsia"
+    - "Spring Airlines"
+    - "Vietjet"
+    - "Lion Air"
+
+duration_tiers:
+  short_getaway:
+    label: "3~4天輕旅行"
+    min_days: 3
+    max_days: 4
+    add_lcc_baggage: false
+    allow_open_jaw: false
+    max_one_way_hub_transit_hours: 2.0
+    description: "週末+請1~2天；不加託運行李（廉航裸票即總價），且凡單程地面接駁 > 2 小時的跳板組合一律淘汰不顯示。"
+  standard_holiday:
+    label: "5~8天標準假期"
+    min_days: 5
+    max_days: 8
+    add_lcc_baggage: true
+    allow_open_jaw: false
+    description: "請一週+前後週末或端午檔期；廉航外加 NT$2,600 來回託運行李費。"
+  extended_loop:
+    label: "9~12天連假大環線"
+    min_days: 9
+    max_days: 12
+    add_lcc_baggage: true
+    allow_open_jaw: true
+    description: "中秋/教師節/雙十/光復連假延伸（避開中國 9/30~10/7）；含託運行李費，優先推薦跨區不走回頭路大環線。"
+
+# 嚴格鎖定 6 大核心目的地
+core_destinations:
+  harbin:
+    rank: 1
+    name: "哈爾濱"
+    subtitle: "北國避暑／歐風建築／長天數串呼倫貝爾"
+    country: "CN"
+    icon: "❄️"
+    short_trip_eligible: false
+    core_airports:
+      - code: "HRB"
+        name: "哈爾濱太平"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（依轉機時長自動標註中轉標籤）"
+        ground_pass_name: "無需跨區高鐵接駁"
+        note: "直達核心，1次轉機自動區分順暢轉機／順遊中轉城／過夜轉機"
+    hub_airports:
+      - code: "SHE"
+        name: "瀋陽桃仙"
+        one_way_transit_hours: 2.5
+        ground_transport_twd: 2200
+        ground_transit_time: "哈大高鐵單程約 2.5 小時（來回約 5h）"
+        ground_pass_name: "哈大高鐵二等座來回估算"
+        short_trip_eligible: false
+      - code: "PEK"
+        name: "北京首都"
+        one_way_transit_hours: 4.5
+        ground_transport_twd: 4500
+        ground_transit_time: "京哈高鐵單程約 4.5~5 小時（來回約 9.5h）"
+        ground_pass_name: "京哈高鐵二等座來回估算"
+        short_trip_eligible: false
+    open_jaw_loops:
+      - id: "harbin_hulunbuir"
+        name: "哈爾濱＋內蒙古呼倫貝爾大環線"
+        entry: "HRB"
+        exit: "HLD"
+        ground_transport_twd: 3200
+        ground_transit_time: "濱洲鐵路/區間交通約 8~10h"
+        ground_pass_name: "哈爾濱→海拉爾鐵路與草原接駁估算"
+        route_highlights: "哈爾濱市區 → 齊齊哈爾/大興安嶺 → 呼倫貝爾草原/白樺林 (HLD) 不走回頭路"
+      - id: "shenyang_harbin"
+        name: "瀋陽→哈爾濱東北縱貫線"
+        entry: "SHE"
+        exit: "HRB"
+        ground_transport_twd: 1100
+        ground_transit_time: "哈大高鐵單程約 2.5h"
+        ground_pass_name: "瀋陽→哈爾濱高鐵單程估算"
+        route_highlights: "瀋陽故宮 → 長春 → 哈爾濱北上縱貫不走回頭路"
+
+  chengdu:
+    rank: 2
+    name: "成都"
+    subtitle: "熊貓美食／九寨溝彩林／滇川稻城亞丁線"
+    country: "CN"
+    icon: "🐼"
+    short_trip_eligible: false
+    core_airports:
+      - code: "TFU"
+        name: "成都天府"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達"
+        ground_pass_name: "無需跨區高鐵接駁"
+        note: "直達川西與九寨溝門戶"
+    hub_airports:
+      - code: "CKG"
+        name: "重慶江北"
+        one_way_transit_hours: 1.5
+        ground_transport_twd: 1400
+        ground_transit_time: "成渝高鐵單程 1.5 小時（來回約 3h）"
+        ground_pass_name: "成渝高鐵來回估算"
+        short_trip_eligible: false
+      - code: "KMG"
+        name: "昆明長水"
+        one_way_transit_hours: 12.0
+        ground_transport_twd: 3800
+        ground_transit_time: "滇川香格里拉/稻城亞丁線（適合 9 天以上）"
+        ground_pass_name: "昆明→麗江香格里拉→稻城亞丁→成都接駁估算"
+        short_trip_eligible: false
+        min_days: 9
+    open_jaw_loops:
+      - id: "kunming_chengdu"
+        name: "滇川稻城亞丁進成都大環線"
+        entry: "KMG"
+        exit: "TFU"
+        ground_transport_twd: 3800
+        ground_transit_time: "滇川景觀線段間高鐵/包車"
+        ground_pass_name: "昆明→香格里拉→稻城亞丁→成都接駁估算"
+        route_highlights: "昆明 (KMG) → 麗江/香格里拉 → 稻城亞丁 → 成都 (TFU) 不走回頭路"
+      - id: "chongqing_chengdu"
+        name: "重慶→成都九寨溝彩林大環線"
+        entry: "CKG"
+        exit: "TFU"
+        ground_transport_twd: 700
+        ground_transit_time: "成渝高鐵單程 1.5h"
+        ground_pass_name: "重慶→成都高鐵單程估算"
+        route_highlights: "重慶 (CKG) → 成渝高鐵 → 成都/九寨溝/黃龍 (TFU) 不走回頭路"
+
+  tohoku:
+    rank: 3
+    name: "日本東北"
+    subtitle: "仙台宮城／福島會津／奧入瀨與青森秋楓"
+    country: "JP"
+    icon: "🍁"
+    short_trip_eligible: true
+    core_airports:
+      - code: "SDJ"
+        name: "仙台"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（宮城／福島／藏王）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "東北玄關，4天輕旅行可輕鬆玩宮城/福島"
+        short_trip_eligible: true
+      - code: "AOJ"
+        name: "青森"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（奧入瀨／八甲田／弘前）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "直抵奧入瀨溪流、八甲田山與弘前"
+        short_trip_eligible: false
+      - code: "HNA"
+        name: "花卷"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（岩手／盛岡／角館）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "岩手門戶，適合盛岡/角館/平泉"
+        short_trip_eligible: false
+    hub_airports:
+      - code: "TYO"
+        name: "東京 (NRT/HND)"
+        one_way_transit_hours: 2.5
+        ground_transport_twd: 6400
+        ground_transit_time: "機場進出+東北新幹線單程約 2.5~3.5 小時（福島至青森）"
+        ground_pass_name: "JR 東日本鐵路周遊券（東北地區 5日）"
+        short_trip_eligible: false
+    open_jaw_loops:
+      - id: "sendai_aomori"
+        name: "仙台進／青森出 東北楓紅縱貫線"
+        entry: "SDJ"
+        exit: "AOJ"
+        ground_transport_twd: 6400
+        ground_transit_time: "東北新幹線沿線北上"
+        ground_pass_name: "JR 東日本鐵路周遊券（東北地區）"
+        route_highlights: "仙台 (SDJ) → 松島/平泉/角館 → 奧入瀨溪流 → 青森 (AOJ) 不走回頭路"
+      - id: "tokyo_aomori"
+        name: "東京進／青森出 福島至青森大縱貫"
+        entry: "TYO"
+        exit: "AOJ"
+        ground_transport_twd: 6400
+        ground_transit_time: "東北新幹線一路北上 3.5h"
+        ground_pass_name: "JR 東日本鐵路周遊券（東北地區）"
+        route_highlights: "東京 (TYO) 轉新幹線 → 福島會津 → 仙台/山形 → 盛岡 → 青森 (AOJ) 不走回頭路"
+
+  hokuriku:
+    rank: 4
+    name: "日本北陸"
+    subtitle: "金澤兼六園／白川鄉合掌村／立山黑部"
+    country: "JP"
+    icon: "🏔️"
+    short_trip_eligible: true
+    core_airports:
+      - code: "KMQ"
+        name: "小松"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（距金澤市區約 40 分鐘）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "距金澤市區僅 40 分鐘，北陸首選"
+        short_trip_eligible: true
+      - code: "TOY"
+        name: "富山"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（立山黑部最近門戶）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "立山黑部阿爾卑斯路線最近門戶"
+        short_trip_eligible: false
+    hub_airports:
+      - code: "KIX"
+        name: "大阪關西"
+        one_way_transit_hours: 3.0
+        ground_transport_twd: 4100
+        ground_transit_time: "HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤"
+        ground_pass_name: "JR 關西&北陸地區鐵路周遊券 (7日)"
+        short_trip_eligible: false
+      - code: "NGO"
+        name: "名古屋中部"
+        one_way_transit_hours: 3.5
+        ground_transport_twd: 4300
+        ground_transit_time: "昇龍道高速巴士/特急單程約 3~3.5 小時"
+        ground_pass_name: "昇龍道巴士周遊券／高山北陸 Pass 估算"
+        short_trip_eligible: false
+    open_jaw_loops:
+      - id: "osaka_komatsu"
+        name: "大阪進／小松出 關西北陸大環線"
+        entry: "KIX"
+        exit: "KMQ"
+        ground_transport_twd: 4100
+        ground_transit_time: "雷鳥號+北陸新幹線約 2.5~3h"
+        ground_pass_name: "JR 關西&北陸地區鐵路周遊券"
+        route_highlights: "大阪關西 (KIX) → 琵琶湖/敦賀 → 金澤/白川鄉 → 小松 (KMQ) 不走回頭路"
+      - id: "nagoya_komatsu"
+        name: "名古屋進／小松出 昇龍道北陸大環線"
+        entry: "NGO"
+        exit: "KMQ"
+        ground_transport_twd: 4300
+        ground_transit_time: "昇龍道沿線巴士/鐵路北上"
+        ground_pass_name: "昇龍道巴士周遊券／高山北陸 Pass"
+        route_highlights: "名古屋 (NGO) → 高山 → 白川鄉 → 金澤 → 小松 (KMQ) 不走回頭路"
+
+  sanin:
+    rank: 5
+    name: "山陰出雲鳥取"
+    subtitle: "鳥取砂丘／出雲大社／松江城／足立美術館"
+    country: "JP"
+    icon: "⛩️"
+    short_trip_eligible: true
+    core_airports:
+      - code: "YGJ"
+        name: "米子"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（境港／松江／出雲，免跨區交通費）"
+        ground_pass_name: "米子直達核心（交通費 NT$0）"
+        note: "唯一直抵山陰核心機場，交通費計 NT$0"
+        short_trip_eligible: true
+      - code: "OKJ"
+        name: "岡山"
+        ground_transport_twd: 1200
+        ground_transit_time: "特急八雲號/超級因幡號車程 2~3 小時"
+        ground_pass_name: "JR 山陰＆岡山周遊券"
+        note: "飛岡山進山陰須強制加計 JR 山陰＆岡山周遊券 NT$1,200（特急八雲號/超級因幡號 2~3 小時）"
+        short_trip_eligible: true
+    hub_airports:
+      - code: "KIX"
+        name: "大阪關西"
+        one_way_transit_hours: 3.0
+        ground_transport_twd: 3800
+        ground_transit_time: "關空進出+超級白兔號單程約 3 小時至鳥取"
+        ground_pass_name: "JR 關西&山陰／山陰岡山 Pass 估算"
+        short_trip_eligible: false
+      - code: "FUK"
+        name: "福岡"
+        one_way_transit_hours: 4.0
+        ground_transport_twd: 5000
+        ground_transit_time: "山陽新幹線+特急單程約 3.5~4.5 小時至出雲"
+        ground_pass_name: "JR 山陽&山陰地區鐵路周遊券 (7日)"
+        short_trip_eligible: false
+    open_jaw_loops:
+      - id: "osaka_okayama_sanin"
+        name: "大阪進／岡山出 鳥取出雲山陰環線"
+        entry: "KIX"
+        exit: "OKJ"
+        ground_transport_twd: 3800
+        ground_transit_time: "關西→城崎→鳥取→出雲→岡山"
+        ground_pass_name: "JR 關西&山陰地區鐵路周遊券"
+        route_highlights: "大阪 (KIX) → 鳥取砂丘 → 松江/出雲大社 → 倉敷岡山 (OKJ) 不走回頭路"
+      - id: "fukuoka_okayama_sanin"
+        name: "福岡進／岡山出 山陽山陰橫貫線"
+        entry: "FUK"
+        exit: "OKJ"
+        ground_transport_twd: 5000
+        ground_transit_time: "山陽新幹線+山陰本線橫貫"
+        ground_pass_name: "JR 山陽&山陰地區鐵路周遊券"
+        route_highlights: "福岡 (FUK) → 萩/津和野 → 出雲/松江 → 鳥取 → 岡山 (OKJ) 不走回頭路"
+
+  hokkaido:
+    rank: 6
+    name: "北海道"
+    subtitle: "札幌小樽／函館夜景／青函隧道串東北"
+    country: "JP"
+    icon: "☃️"
+    short_trip_eligible: false
+    core_airports:
+      - code: "CTS"
+        name: "札幌新千歲"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（道央札幌／小樽／富良野）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "直飛選擇最多，道央花海/楓葉門戶"
+      - code: "HKD"
+        name: "函館"
+        ground_transport_twd: 0
+        ground_transit_time: "核心直達（道南函館／可銜接青函隧道）"
+        ground_pass_name: "無需跨區跳板接駁"
+        note: "道南玄關，可銜接北海道新幹線往青森"
+    hub_airports: []
+    open_jaw_loops:
+      - id: "aomori_sapporo"
+        name: "青森進／札幌出 穿青函隧道東北＋北海道大環線"
+        entry: "AOJ"
+        exit: "CTS"
+        ground_transport_twd: 6800
+        ground_transit_time: "北海道新幹線穿青函隧道（新青森→新函館北斗 1h）"
+        ground_pass_name: "JR 東日本・南北海道鐵路周遊券 (6日)"
+        route_highlights: "青森 (AOJ) → 奧入瀨 → 穿青函隧道 → 函館/洞爺湖 → 札幌 (CTS) 不走回頭路"
+      - id: "sapporo_hakodate"
+        name: "札幌進／函館出 道央＋道南不走回頭路"
+        entry: "CTS"
+        exit: "HKD"
+        ground_transport_twd: 4600
+        ground_transit_time: "JR 特急北斗號單程約 3.5h"
+        ground_pass_name: "JR 北海道鐵路周遊券 (5日)"
+        route_highlights: "札幌/小樽 (CTS) → 富良野/美瑛 → 登別/洞爺湖 → 函館 (HKD) 不走回頭路"
+
+# 2027 全年 3~12 天出發時間窗（覆蓋輕旅行 / 標準假期 / 連假大環線）
+windows:
+  - id: "short_apr"
+    name: "輕旅行 A [4月春季 4天]"
+    tier: "short_getaway"
+    depart_date: "2027-04-16"
+    return_date: "2027-04-19"
+    days: 4
+    leave_hint: "週末+請2天（週五出發、週一回）"
+    targets:
+      sanin: 10000
+      tohoku: 15500
+      hokuriku: 14500
+
+  - id: "short_may"
+    name: "輕旅行 B [5月新綠 4天]"
+    tier: "short_getaway"
+    depart_date: "2027-05-14"
+    return_date: "2027-05-17"
+    days: 4
+    leave_hint: "週末+請2天（週五出發、週一回）"
+    targets:
+      sanin: 10000
+      tohoku: 15500
+      hokuriku: 14500
+
+  - id: "window_1"
+    name: "Window 1 [端午檔期 8天]"
+    tier: "standard_holiday"
+    depart_date: "2027-06-05"
+    return_date: "2027-06-12"
+    days: 8
+    leave_hint: "端午連假請假延伸 8 天"
+    targets:
+      harbin: 14500
+      hokkaido: 15500
+      tohoku: 16000
+      hokuriku: 15500
+      sanin: 10500
+
+  - id: "window_2"
+    name: "Window 2 [暑假檔期 8天]"
+    tier: "standard_holiday"
+    depart_date: "2027-07-17"
+    return_date: "2027-07-24"
+    days: 8
+    leave_hint: "請一週+前後週末 8 天"
+    targets:
+      harbin: 15000
+      hokkaido: 17000
+      chengdu: 14500
+
+  - id: "window_3"
+    name: "Window 3 [中秋/教師節 9天]"
+    tier: "extended_loop"
+    depart_date: "2027-09-18"
+    return_date: "2027-09-26"
+    days: 9
+    leave_hint: "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）"
+    targets:
+      hokkaido: 15500
+      hokuriku: 15500
+      harbin: 15000
+      chengdu: 14500
+
+  - id: "window_4"
+    name: "Window 4 [雙十/光復秋楓 10天]"
+    tier: "extended_loop"
+    depart_date: "2027-10-16"
+    return_date: "2027-10-25"
+    days: 10
+    leave_hint: "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）"
+    targets:
+      tohoku: 16500
+      hokuriku: 16000
+      hokkaido: 16000
+      chengdu: 14000
+
+  - id: "window_5"
+    name: "Window 5 [11月山陰短假 6天]"
+    tier: "standard_holiday"
+    depart_date: "2027-11-06"
+    return_date: "2027-11-11"
+    days: 6
+    leave_hint: "請4天+週末 6 天（山陰紅葉＋松葉蟹開禁）"
+    targets:
+      sanin: 10000

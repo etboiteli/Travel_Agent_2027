@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 六大核心目的地｜機票與跳板 CP 值儀表板</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.16);
+      --rose: #fb7185;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+      --blue-bg: rgba(56, 189, 248, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding: 20px 16px 56px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.97));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 24px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .updated-at {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 10px;
+    }
+
+    .rules-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .rule-item {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .rule-item strong {
+      color: #38bdf8;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.82rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .kpi-green .kpi-value { color: var(--green); }
+    .kpi-amber .kpi-value { color: var(--amber); }
+    .kpi-purple .kpi-value { color: var(--purple); }
+    .kpi-blue .kpi-value { color: var(--accent); }
+    .kpi-muted .kpi-value { color: #cbd5e1; }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 86px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #e2e8f0;
+      padding: 8px 14px;
+      min-height: 36px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      margin-left: auto;
+      padding: 4px 0;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-badge {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.74), rgba(17, 24, 39, 0.97));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .card.is-hit {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.18);
+    }
+
+    .card.is-open-jaw {
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+
+    .card.is-not-open {
+      opacity: 0.74;
+      background: rgba(17, 24, 39, 0.72);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .dest-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-core { background: var(--blue-bg); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-hub { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-loop { background: var(--purple-bg); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .badge-hit { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .badge-pending { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    .route-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .window-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .tier-chip {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(51, 65, 85, 0.85);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .price-block {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      border-radius: 12px;
+      padding: 12px 13px;
+    }
+
+    .price-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .price-total {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .price-total span {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .price-target {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .price-target strong.under { color: var(--green); }
+    .price-target strong.over { color: #fda4af; }
+
+    .breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.2);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+
+    .breakdown-chip {
+      background: rgba(30, 41, 59, 0.92);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(71, 85, 105, 0.7);
+    }
+
+    .layover-banner {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .layover-smooth {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      color: #6ee7b7;
+    }
+
+    .layover-city {
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+    }
+
+    .layover-night {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      color: #fda4af;
+    }
+
+    .layover-detail {
+      font-weight: 500;
+      opacity: 0.92;
+      font-size: 0.77rem;
+    }
+
+    .savings-banner {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+
+    .loop-banner {
+      font-size: 0.79rem;
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+
+    .flight-details {
+      font-size: 0.81rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .route-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #93c5fd;
+      background: rgba(30, 58, 138, 0.35);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: #082f49;
+      background: var(--accent);
+      padding: 8px 13px;
+      border-radius: 8px;
+      transition: opacity 0.15s ease;
+    }
+
+    .cta-link:hover { opacity: 0.9; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 44px 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 12px 10px 44px; }
+      header { padding: 16px 14px; }
+      .controls { padding: 14px 12px; }
+      .filter-label { width: 100%; min-width: auto; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .toggle-label { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>✈️ 2027 六大核心目的地｜機票與跳板 CP 值儀表板</h1>
+          <div class="lock-pill">
+            🔒 嚴格鎖定 6 大核心：哈爾濱・成都・日本東北・日本北陸・山陰出雲鳥取・北海道（單一入口・手機友好）
+          </div>
+        </div>
+        <div class="updated-at" id="updatedAt">載入中...</div>
+      </div>
+
+      <div class="rules-strip">
+        <div class="rule-item">
+          <strong>⛩️ 山陰地理交通精算</strong>
+          僅直飛米子 (YGJ) 計交通費 NT$0；飛岡山 (OKJ) 強制加計「JR 山陰＆岡山周遊券 NT$1,200」與特急八雲號/超級因幡號 2~3 小時車程說明。
+        </div>
+        <div class="rule-item">
+          <strong>⏱️ 輕旅行物理時間過濾</strong>
+          3~4 天輕旅行採廉航裸票（NT$0 行李），凡單程地面接駁 &gt; 2 小時的跳板組合（如大阪/東京跳板）一律直接淘汰不顯示。
+        </div>
+        <div class="rule-item">
+          <strong>❄️ 哈爾濱 1 次轉機標籤化</strong>
+          轉機 &le; 4.5h 標註 [⚡ 順暢轉機]；深圳/廣州/北京白天 13~24h 標註 [🌆 順遊中轉城]；深夜等待 6~12h 標註 [🌙 過夜轉機（需確認中轉住宿）]。
+        </div>
+        <div class="rule-item">
+          <strong>🛡️ 5~12 天跳板與大環線</strong>
+          5~12 天廉航加計 NT$2,600 行李；跳板含交通須省 &ge; NT$2,000 才顯示；中國線自動避開 9/30~10/7 十一連假。
+        </div>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="controls">
+      <div class="filter-row" id="destFilterRow">
+        <span class="filter-label">核心目的地</span>
+      </div>
+      <div class="filter-row" id="tierFilterRow">
+        <span class="filter-label">假期天數</span>
+        <button class="pill active" data-tier="all">全部 (3~12天)</button>
+        <button class="pill" data-tier="short_getaway">3~4天輕旅行（裸票・限&le;2h）</button>
+        <button class="pill" data-tier="standard_holiday">5~8天標準假期（含行李）</button>
+        <button class="pill" data-tier="extended_loop">9~12天連假大環線</button>
+      </div>
+      <div class="filter-row" id="typeFilterRow">
+        <span class="filter-label">方案類型</span>
+        <button class="pill active" data-type="all">全部推薦</button>
+        <button class="pill" data-type="hit">🎯 只看達標</button>
+        <button class="pill" data-type="core">✈️ 直飛核心</button>
+        <button class="pill" data-type="hub">⚡ 高 CP 跳板</button>
+        <button class="pill" data-type="open_jaw">🌟 開口大環線</button>
+        <label class="toggle-label">
+          <input type="checkbox" id="showNotOpen" checked />
+          顯示尚未開賣核心檔期 (NOT_OPEN_YET)
+        </label>
+      </div>
+    </section>
+
+    <div class="section-header">
+      <div class="section-title">
+        <span>📋 精選推薦方案</span>
+        <span class="count-badge" id="resultCount">0 筆</span>
+      </div>
+      <div class="count-badge" id="filteredBadge">🛡️ 已自動淘汰跳板：0 筆</div>
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer>
+      GitHub Actions 雲端自動更新 ＋ GitHub Pages 單一入口網頁 (<code>index.html</code>)｜每日 08:30 (UTC+8) 0 Token 自動更新<br />
+      資料來源：Google Flights（2 位成人經濟艙、最多轉機 1 次，換算為每人含稅台幣）
+    </footer>
+  </div>
+
+  <script>
+    /* __DASHBOARD_DATA_START__ */
+window.DASHBOARD_DATA = {
+  "meta": {
+    "updated_at": "2026-12-07 14:33:22",
+    "origin": "TPE",
+    "adults": 2,
+    "seat": "economy",
+    "max_stops": 1,
+    "hub_min_savings_twd": 2000,
+    "short_trip_max_days": 4,
+    "short_trip_max_one_way_hub_transit_hours": 2.0,
+    "lcc_roundtrip_baggage_twd": 2600,
+    "china_blackout": {
+      "start": "2027-09-30",
+      "end": "2027-10-07",
+      "reason": "避開中國十一連假 (9/30~10/7) 人潮與高價"
+    },
+    "http_calls_made": 101
+  },
+  "summary": {
+    "core_destination_count": 6,
+    "window_count": 7,
+    "recommended_open": 16,
+    "hit_target_count": 4,
+    "hub_passed_count": 0,
+    "open_jaw_count": 3,
+    "filtered_out_count": 20,
+    "not_open_core_count": 13
+  },
+  "core_destinations": [
+    {
+      "id": "harbin",
+      "rank": 1,
+      "name": "哈爾濱",
+      "subtitle": "北國避暑／歐風建築／長天數串呼倫貝爾",
+      "country": "CN",
+      "icon": "❄️",
+      "core_airports": [
+        "HRB"
+      ],
+      "hub_airports": [
+        "SHE",
+        "PEK"
+      ]
+    },
+    {
+      "id": "chengdu",
+      "rank": 2,
+      "name": "成都",
+      "subtitle": "熊貓美食／九寨溝彩林／滇川稻城亞丁線",
+      "country": "CN",
+      "icon": "🐼",
+      "core_airports": [
+        "TFU"
+      ],
+      "hub_airports": [
+        "CKG",
+        "KMG"
+      ]
+    },
+    {
+      "id": "tohoku",
+      "rank": 3,
+      "name": "日本東北",
+      "subtitle": "仙台宮城／福島會津／奧入瀨與青森秋楓",
+      "country": "JP",
+      "icon": "🍁",
+      "core_airports": [
+        "SDJ",
+        "AOJ",
+        "HNA"
+      ],
+      "hub_airports": [
+        "TYO"
+      ]
+    },
+    {
+      "id": "hokuriku",
+      "rank": 4,
+      "name": "日本北陸",
+      "subtitle": "金澤兼六園／白川鄉合掌村／立山黑部",
+      "country": "JP",
+      "icon": "🏔️",
+      "core_airports": [
+        "KMQ",
+        "TOY"
+      ],
+      "hub_airports": [
+        "KIX",
+        "NGO"
+      ]
+    },
+    {
+      "id": "sanin",
+      "rank": 5,
+      "name": "山陰出雲鳥取",
+      "subtitle": "鳥取砂丘／出雲大社／松江城／足立美術館",
+      "country": "JP",
+      "icon": "⛩️",
+      "core_airports": [
+        "YGJ",
+        "OKJ"
+      ],
+      "hub_airports": [
+        "KIX",
+        "FUK"
+      ]
+    },
+    {
+      "id": "hokkaido",
+      "rank": 6,
+      "name": "北海道",
+      "subtitle": "札幌小樽／函館夜景／青函隧道串東北",
+      "country": "JP",
+      "icon": "☃️",
+      "core_airports": [
+        "CTS",
+        "HKD"
+      ],
+      "hub_airports": []
+    }
+  ],
+  "duration_tiers": {
+    "short_getaway": {
+      "label": "3~4天輕旅行",
+      "min_days": 3,
+      "max_days": 4,
+      "add_lcc_baggage": false,
+      "allow_open_jaw": false,
+      "max_one_way_hub_transit_hours": 2.0,
+      "description": "週末+請1~2天；不加託運行李（廉航裸票即總價），且凡單程地面接駁 > 2 小時的跳板組合一律淘汰不顯示。"
+    },
+    "standard_holiday": {
+      "label": "5~8天標準假期",
+      "min_days": 5,
+      "max_days": 8,
+      "add_lcc_baggage": true,
+      "allow_open_jaw": false,
+      "description": "請一週+前後週末或端午檔期；廉航外加 NT$2,600 來回託運行李費。"
+    },
+    "extended_loop": {
+      "label": "9~12天連假大環線",
+      "min_days": 9,
+      "max_days": 12,
+      "add_lcc_baggage": true,
+      "allow_open_jaw": true,
+      "description": "中秋/教師節/雙十/光復連假延伸（避開中國 9/30~10/7）；含託運行李費，優先推薦跨區不走回頭路大環線。"
+    }
+  },
+  "windows": [
+    {
+      "id": "short_apr",
+      "name": "輕旅行 A [4月春季 4天]",
+      "tier": "short_getaway",
+      "days": 4,
+      "depart_date": "2027-04-16",
+      "return_date": "2027-04-19",
+      "leave_hint": "週末+請2天（週五出發、週一回）"
+    },
+    {
+      "id": "short_may",
+      "name": "輕旅行 B [5月新綠 4天]",
+      "tier": "short_getaway",
+      "days": 4,
+      "depart_date": "2027-05-14",
+      "return_date": "2027-05-17",
+      "leave_hint": "週末+請2天（週五出發、週一回）"
+    },
+    {
+      "id": "window_1",
+      "name": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "days": 8,
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "leave_hint": "端午連假請假延伸 8 天"
+    },
+    {
+      "id": "window_2",
+      "name": "Window 2 [暑假檔期 8天]",
+      "tier": "standard_holiday",
+      "days": 8,
+      "depart_date": "2027-07-17",
+      "return_date": "2027-07-24",
+      "leave_hint": "請一週+前後週末 8 天"
+    },
+    {
+      "id": "window_3",
+      "name": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "days": 9,
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）"
+    },
+    {
+      "id": "window_4",
+      "name": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "days": 10,
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）"
+    },
+    {
+      "id": "window_5",
+      "name": "Window 5 [11月山陰短假 6天]",
+      "tier": "standard_holiday",
+      "days": 6,
+      "depart_date": "2027-11-06",
+      "return_date": "2027-11-11",
+      "leave_hint": "請4天+週末 6 天（山陰紅葉＋松葉蟹開禁）"
+    }
+  ],
+  "recommendations": [
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_apr",
+      "window": "輕旅行 A [4月春季 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-04-16",
+      "return_date": "2027-04-19",
+      "travel_dates": "2027-04-16 ~ 2027-04-19",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：米子 (YGJ)",
+      "route": "TPE-YGJ",
+      "entry_airport": "YGJ",
+      "exit_airport": "YGJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時20分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 7862,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（境港／松江／出雲，免跨區交通費）",
+      "ground_pass_name": "米子直達核心（交通費 NT$0）",
+      "route_highlights": "唯一直抵山陰核心機場，交通費計 NT$0",
+      "effective_total_twd": 7862,
+      "core_best_total_twd": 7862,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 10000,
+      "hit_target": "YES",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTYoAWoFEgNUUEVyBRIDWUdKGhwSCjIwMjctMDQtMTkoAWoFEgNZR0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_apr",
+      "window": "輕旅行 A [4月春季 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-04-16",
+      "return_date": "2027-04-19",
+      "travel_dates": "2027-04-16 ~ 2027-04-19",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：岡山 (OKJ)",
+      "route": "TPE-OKJ",
+      "entry_airport": "OKJ",
+      "exit_airport": "OKJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心門戶（含JR 山陰＆岡山周遊券 NT$1,200）",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時35分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 9162,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 1200,
+      "ground_transit_time": "特急八雲號/超級因幡號車程 2~3 小時",
+      "ground_pass_name": "JR 山陰＆岡山周遊券",
+      "route_highlights": "飛岡山進山陰須強制加計 JR 山陰＆岡山周遊券 NT$1,200（特急八雲號/超級因幡號 2~3 小時）",
+      "effective_total_twd": 10362,
+      "core_best_total_twd": 7862,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 10000,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTYoAWoFEgNUUEVyBRIDT0tKGhwSCjIwMjctMDQtMTkoAWoFEgNPS0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_apr",
+      "window": "輕旅行 A [4月春季 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-04-16",
+      "return_date": "2027-04-19",
+      "travel_dates": "2027-04-16 ~ 2027-04-19",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：仙台 (SDJ)",
+      "route": "TPE-SDJ",
+      "entry_airport": "SDJ",
+      "exit_airport": "SDJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "星宇航空",
+      "is_lcc": false,
+      "stops": 0,
+      "flight_duration": "3小時25分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 23608,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（宮城／福島／藏王）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "東北玄關，4天輕旅行可輕鬆玩宮城/福島",
+      "effective_total_twd": 23608,
+      "core_best_total_twd": 23608,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTYoAWoFEgNUUEVyBRIDU0RKGhwSCjIwMjctMDQtMTkoAWoFEgNTREpyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_apr",
+      "window": "輕旅行 A [4月春季 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-04-16",
+      "return_date": "2027-04-19",
+      "travel_dates": "2027-04-16 ~ 2027-04-19",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：小松 (KMQ)",
+      "route": "TPE-KMQ",
+      "entry_airport": "KMQ",
+      "exit_airport": "KMQ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（距金澤市區約 40 分鐘）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "距金澤市區僅 40 分鐘，北陸首選",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 14500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTYoAWoFEgNUUEVyBRIDS01RGhwSCjIwMjctMDQtMTkoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_may",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-05-14",
+      "return_date": "2027-05-17",
+      "travel_dates": "2027-05-14 ~ 2027-05-17",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：米子 (YGJ)",
+      "route": "TPE-YGJ",
+      "entry_airport": "YGJ",
+      "exit_airport": "YGJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時20分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 9662,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（境港／松江／出雲，免跨區交通費）",
+      "ground_pass_name": "米子直達核心（交通費 NT$0）",
+      "route_highlights": "唯一直抵山陰核心機場，交通費計 NT$0",
+      "effective_total_twd": 9662,
+      "core_best_total_twd": 9662,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 10000,
+      "hit_target": "YES",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDWUdKGhwSCjIwMjctMDUtMTcoAWoFEgNZR0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_may",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-05-14",
+      "return_date": "2027-05-17",
+      "travel_dates": "2027-05-14 ~ 2027-05-17",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：岡山 (OKJ)",
+      "route": "TPE-OKJ",
+      "entry_airport": "OKJ",
+      "exit_airport": "OKJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心門戶（含JR 山陰＆岡山周遊券 NT$1,200）",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時35分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 8762,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 1200,
+      "ground_transit_time": "特急八雲號/超級因幡號車程 2~3 小時",
+      "ground_pass_name": "JR 山陰＆岡山周遊券",
+      "route_highlights": "飛岡山進山陰須強制加計 JR 山陰＆岡山周遊券 NT$1,200（特急八雲號/超級因幡號 2~3 小時）",
+      "effective_total_twd": 9962,
+      "core_best_total_twd": 9662,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 10000,
+      "hit_target": "YES",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDT0tKGhwSCjIwMjctMDUtMTcoAWoFEgNPS0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_may",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-05-14",
+      "return_date": "2027-05-17",
+      "travel_dates": "2027-05-14 ~ 2027-05-17",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：仙台 (SDJ)",
+      "route": "TPE-SDJ",
+      "entry_airport": "SDJ",
+      "exit_airport": "SDJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "長榮航空",
+      "is_lcc": false,
+      "stops": 0,
+      "flight_duration": "3小時30分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 20766,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（宮城／福島／藏王）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "東北玄關，4天輕旅行可輕鬆玩宮城/福島",
+      "effective_total_twd": 20766,
+      "core_best_total_twd": 20766,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDU0RKGhwSCjIwMjctMDUtMTcoAWoFEgNTREpyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "short_may",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "tier": "short_getaway",
+      "tier_label": "3~4天輕旅行",
+      "days": 4,
+      "leave_hint": "週末+請2天（週五出發、週一回）",
+      "depart_date": "2027-05-14",
+      "return_date": "2027-05-17",
+      "travel_dates": "2027-05-14 ~ 2027-05-17",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：小松 (KMQ)",
+      "route": "TPE-KMQ",
+      "entry_airport": "KMQ",
+      "exit_airport": "KMQ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（距金澤市區約 40 分鐘）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "距金澤市區僅 40 分鐘，北陸首選",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 14500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDS01RGhwSCjIwMjctMDUtMTcoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "harbin",
+      "core_dest_name": "哈爾濱",
+      "core_dest_icon": "❄️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：哈爾濱太平 (HRB)",
+      "route": "TPE-HRB",
+      "entry_airport": "HRB",
+      "exit_airport": "HRB",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "中國南方航空",
+      "is_lcc": false,
+      "stops": 1,
+      "flight_duration": "13小時50分",
+      "layover_tag": "[🌙 過夜轉機（需確認中轉住宿）]",
+      "layover_detail": "鄭州市 (CGO) 轉機 7.9h｜14:55→22:50",
+      "flight_price_twd": 15132,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（依轉機時長自動標註中轉標籤）",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達核心，1次轉機自動區分順暢轉機／順遊中轉城／過夜轉機",
+      "effective_total_twd": 15132,
+      "core_best_total_twd": 15132,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 14500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDSFJCGhwSCjIwMjctMDYtMTIoAWoFEgNIUkJyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "harbin",
+      "core_dest_name": "哈爾濱",
+      "core_dest_icon": "❄️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：哈爾濱太平 (HRB)・[⚡ 順暢轉機]",
+      "route": "TPE-HRB",
+      "entry_airport": "HRB",
+      "exit_airport": "HRB",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "中國南方航空",
+      "is_lcc": false,
+      "stops": 1,
+      "flight_duration": "8小時50分",
+      "layover_tag": "[⚡ 順暢轉機]",
+      "layover_detail": "廣州市 (CAN) 轉機 2.3h｜17:15→19:35",
+      "flight_price_twd": 16382,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（依轉機時長自動標註中轉標籤）",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達核心，1次轉機自動區分順暢轉機／順遊中轉城／過夜轉機",
+      "effective_total_twd": 16382,
+      "core_best_total_twd": 15132,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 14500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDSFJCGhwSCjIwMjctMDYtMTIoAWoFEgNIUkJyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "hokkaido",
+      "core_dest_name": "北海道",
+      "core_dest_icon": "☃️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：札幌新千歲 (CTS)",
+      "route": "TPE-CTS",
+      "entry_airport": "CTS",
+      "exit_airport": "CTS",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "酷航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "3小時55分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 14305,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（道央札幌／小樽／富良野）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "直飛選擇最多，道央花海/楓葉門戶",
+      "effective_total_twd": 16905,
+      "core_best_total_twd": 16905,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDYtMTIoAWoFEgNDVFNyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：仙台 (SDJ)",
+      "route": "TPE-SDJ",
+      "entry_airport": "SDJ",
+      "exit_airport": "SDJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "長榮航空",
+      "is_lcc": false,
+      "stops": 0,
+      "flight_duration": "3小時30分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 19933,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（宮城／福島／藏王）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "東北玄關，4天輕旅行可輕鬆玩宮城/福島",
+      "effective_total_twd": 19933,
+      "core_best_total_twd": 19933,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 16000,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDU0RKGhwSCjIwMjctMDYtMTIoAWoFEgNTREpyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：小松 (KMQ)",
+      "route": "TPE-KMQ",
+      "entry_airport": "KMQ",
+      "exit_airport": "KMQ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（距金澤市區約 40 分鐘）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "距金澤市區僅 40 分鐘，北陸首選",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDS01RGhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：岡山 (OKJ)",
+      "route": "TPE-OKJ",
+      "entry_airport": "OKJ",
+      "exit_airport": "OKJ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心門戶（含JR 山陰＆岡山周遊券 NT$1,200）",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時35分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 10362,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 1200,
+      "ground_transit_time": "特急八雲號/超級因幡號車程 2~3 小時",
+      "ground_pass_name": "JR 山陰＆岡山周遊券",
+      "route_highlights": "飛岡山進山陰須強制加計 JR 山陰＆岡山周遊券 NT$1,200（特急八雲號/超級因幡號 2~3 小時）",
+      "effective_total_twd": 14162,
+      "core_best_total_twd": 14162,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 10500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDT0tKGhwSCjIwMjctMDYtMTIoAWoFEgNPS0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_2",
+      "window": "Window 2 [暑假檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "請一週+前後週末 8 天",
+      "depart_date": "2027-07-17",
+      "return_date": "2027-07-24",
+      "travel_dates": "2027-07-17 ~ 2027-07-24",
+      "core_dest_id": "harbin",
+      "core_dest_name": "哈爾濱",
+      "core_dest_icon": "❄️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：哈爾濱太平 (HRB)",
+      "route": "TPE-HRB",
+      "entry_airport": "HRB",
+      "exit_airport": "HRB",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（依轉機時長自動標註中轉標籤）",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達核心，1次轉機自動區分順暢轉機／順遊中轉城／過夜轉機",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDctMTcoAWoFEgNUUEVyBRIDSFJCGhwSCjIwMjctMDctMjQoAWoFEgNIUkJyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_2",
+      "window": "Window 2 [暑假檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "請一週+前後週末 8 天",
+      "depart_date": "2027-07-17",
+      "return_date": "2027-07-24",
+      "travel_dates": "2027-07-17 ~ 2027-07-24",
+      "core_dest_id": "hokkaido",
+      "core_dest_name": "北海道",
+      "core_dest_icon": "☃️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：札幌新千歲 (CTS)",
+      "route": "TPE-CTS",
+      "entry_airport": "CTS",
+      "exit_airport": "CTS",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "酷航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "3小時55分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 16215,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（道央札幌／小樽／富良野）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "直飛選擇最多，道央花海/楓葉門戶",
+      "effective_total_twd": 18815,
+      "core_best_total_twd": 18815,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 17000,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDctMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDctMjQoAWoFEgNDVFNyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_2",
+      "window": "Window 2 [暑假檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "請一週+前後週末 8 天",
+      "depart_date": "2027-07-17",
+      "return_date": "2027-07-24",
+      "travel_dates": "2027-07-17 ~ 2027-07-24",
+      "core_dest_id": "chengdu",
+      "core_dest_name": "成都",
+      "core_dest_icon": "🐼",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：成都天府 (TFU)",
+      "route": "TPE-TFU",
+      "entry_airport": "TFU",
+      "exit_airport": "TFU",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達川西與九寨溝門戶",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 14500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDctMTcoAWoFEgNUUEVyBRIDVEZVGhwSCjIwMjctMDctMjQoAWoFEgNURlVyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokkaido",
+      "core_dest_name": "北海道",
+      "core_dest_icon": "☃️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：札幌新千歲 (CTS)",
+      "route": "TPE-CTS",
+      "entry_airport": "CTS",
+      "exit_airport": "CTS",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "核心機場直達",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "3小時45分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 11409,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（道央札幌／小樽／富良野）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "直飛選擇最多，道央花海/楓葉門戶",
+      "effective_total_twd": 14009,
+      "core_best_total_twd": 14009,
+      "savings_vs_core_twd": 0,
+      "target_price_twd": 15500,
+      "hit_target": "YES",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDktMjYoAWoFEgNDVFNyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokkaido",
+      "core_dest_name": "北海道",
+      "core_dest_icon": "☃️",
+      "proposal_type": "open_jaw",
+      "proposal_title": "札幌進／函館出 道央＋道南不走回頭路",
+      "route": "TPE→CTS / HKD→TPE",
+      "entry_airport": "CTS",
+      "exit_airport": "HKD",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "9~12天不走回頭路開口大環線（two-one-way 組合）",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "去3小時45分 / 回4小時15分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 11285,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4600,
+      "ground_transit_time": "JR 特急北斗號單程約 3.5h",
+      "ground_pass_name": "JR 北海道鐵路周遊券 (5日)",
+      "route_highlights": "札幌/小樽 (CTS) → 富良野/美瑛 → 登別/洞爺湖 → 函館 (HKD) 不走回頭路",
+      "effective_total_twd": 18485,
+      "core_best_total_twd": 14009,
+      "savings_vs_core_twd": -4476,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDktMjYoAWoFEgNIS0RyBRIDVFBFQgIBAUgBmAED&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：小松 (KMQ)",
+      "route": "TPE-KMQ",
+      "entry_airport": "KMQ",
+      "exit_airport": "KMQ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（距金澤市區約 40 分鐘）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "距金澤市區僅 40 分鐘，北陸首選",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDS01RGhwSCjIwMjctMDktMjYoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "open_jaw",
+      "proposal_title": "大阪進／小松出 關西北陸大環線",
+      "route": "TPE→KIX / KMQ→TPE",
+      "entry_airport": "KIX",
+      "exit_airport": "KMQ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "9~12天不走回頭路開口大環線（two-one-way 組合）",
+      "airline": "泰國獅航 + 台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "去2小時35分 / 回3小時15分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 9717,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4100,
+      "ground_transit_time": "雷鳥號+北陸新幹線約 2.5~3h",
+      "ground_pass_name": "JR 關西&北陸地區鐵路周遊券",
+      "route_highlights": "大阪關西 (KIX) → 琵琶湖/敦賀 → 金澤/白川鄉 → 小松 (KMQ) 不走回頭路",
+      "effective_total_twd": 16417,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMDktMjYoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAED&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "open_jaw",
+      "proposal_title": "名古屋進／小松出 昇龍道北陸大環線",
+      "route": "TPE→NGO / KMQ→TPE",
+      "entry_airport": "NGO",
+      "exit_airport": "KMQ",
+      "status": "OPEN",
+      "filter_status": "RECOMMENDED",
+      "filter_reason": "9~12天不走回頭路開口大環線（two-one-way 組合）",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "去2小時55分 / 回3小時15分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 10485,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4300,
+      "ground_transit_time": "昇龍道沿線巴士/鐵路北上",
+      "ground_pass_name": "昇龍道巴士周遊券／高山北陸 Pass",
+      "route_highlights": "名古屋 (NGO) → 高山 → 白川鄉 → 金澤 → 小松 (KMQ) 不走回頭路",
+      "effective_total_twd": 17385,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDktMjYoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAED&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "harbin",
+      "core_dest_name": "哈爾濱",
+      "core_dest_icon": "❄️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：哈爾濱太平 (HRB)",
+      "route": "TPE-HRB",
+      "entry_airport": "HRB",
+      "exit_airport": "HRB",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（依轉機時長自動標註中轉標籤）",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達核心，1次轉機自動區分順暢轉機／順遊中轉城／過夜轉機",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDSFJCGhwSCjIwMjctMDktMjYoAWoFEgNIUkJyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "chengdu",
+      "core_dest_name": "成都",
+      "core_dest_icon": "🐼",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：成都天府 (TFU)",
+      "route": "TPE-TFU",
+      "entry_airport": "TFU",
+      "exit_airport": "TFU",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達川西與九寨溝門戶",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 14500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDVEZVGhwSCjIwMjctMDktMjYoAWoFEgNURlVyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：仙台 (SDJ)",
+      "route": "TPE-SDJ",
+      "entry_airport": "SDJ",
+      "exit_airport": "SDJ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（宮城／福島／藏王）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "東北玄關，4天輕旅行可輕鬆玩宮城/福島",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 16500,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDU0RKGhwSCjIwMjctMTAtMjUoAWoFEgNTREpyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：小松 (KMQ)",
+      "route": "TPE-KMQ",
+      "entry_airport": "KMQ",
+      "exit_airport": "KMQ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（距金澤市區約 40 分鐘）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "距金澤市區僅 40 分鐘，北陸首選",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 16000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDS01RGhwSCjIwMjctMTAtMjUoAWoFEgNLTVFyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "hokkaido",
+      "core_dest_name": "北海道",
+      "core_dest_icon": "☃️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：札幌新千歲 (CTS)",
+      "route": "TPE-CTS",
+      "entry_airport": "CTS",
+      "exit_airport": "CTS",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（道央札幌／小樽／富良野）",
+      "ground_pass_name": "無需跨區跳板接駁",
+      "route_highlights": "直飛選擇最多，道央花海/楓葉門戶",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 16000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMTAtMjUoAWoFEgNDVFNyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "chengdu",
+      "core_dest_name": "成都",
+      "core_dest_icon": "🐼",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：成都天府 (TFU)",
+      "route": "TPE-TFU",
+      "entry_airport": "TFU",
+      "exit_airport": "TFU",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達",
+      "ground_pass_name": "無需跨區高鐵接駁",
+      "route_highlights": "直達川西與九寨溝門戶",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 14000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDVEZVGhwSCjIwMjctMTAtMjUoAWoFEgNURlVyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_5",
+      "window": "Window 5 [11月山陰短假 6天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 6,
+      "leave_hint": "請4天+週末 6 天（山陰紅葉＋松葉蟹開禁）",
+      "depart_date": "2027-11-06",
+      "return_date": "2027-11-11",
+      "travel_dates": "2027-11-06 ~ 2027-11-11",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "core",
+      "proposal_title": "直飛核心：米子 (YGJ)",
+      "route": "TPE-YGJ",
+      "entry_airport": "YGJ",
+      "exit_airport": "YGJ",
+      "status": "NOT_OPEN_YET",
+      "filter_status": "NOT_OPEN_YET",
+      "filter_reason": "Google Flights 尚未開賣或查無符合條件航班",
+      "airline": "",
+      "is_lcc": false,
+      "stops": "",
+      "flight_duration": "-",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": null,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 0,
+      "ground_transit_time": "核心直達（境港／松江／出雲，免跨區交通費）",
+      "ground_pass_name": "米子直達核心（交通費 NT$0）",
+      "route_highlights": "唯一直抵山陰核心機場，交通費計 NT$0",
+      "effective_total_twd": null,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 10000,
+      "hit_target": "N/A",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTEtMDYoAWoFEgNUUEVyBRIDWUdKGhwSCjIwMjctMTEtMTEoAWoFEgNZR0pyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    }
+  ],
+  "filtered_out_hubs": [
+    {
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "window": "輕旅行 A [4月春季 4天]",
+      "route": "TPE-KIX → 山陰出雲鳥取",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 KIX 單程接駁 3.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "window": "輕旅行 A [4月春季 4天]",
+      "route": "TPE-FUK → 山陰出雲鳥取",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 FUK 單程接駁 4.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "window": "輕旅行 A [4月春季 4天]",
+      "route": "TPE-TYO → 日本東北",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 TYO 單程接駁 2.5h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "window": "輕旅行 A [4月春季 4天]",
+      "route": "TPE-KIX → 日本北陸",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 KIX 單程接駁 3.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "window": "輕旅行 A [4月春季 4天]",
+      "route": "TPE-NGO → 日本北陸",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 NGO 單程接駁 3.5h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "route": "TPE-KIX → 山陰出雲鳥取",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 KIX 單程接駁 3.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "route": "TPE-FUK → 山陰出雲鳥取",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 FUK 單程接駁 4.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "route": "TPE-TYO → 日本東北",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 TYO 單程接駁 2.5h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "route": "TPE-KIX → 日本北陸",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 KIX 單程接駁 3.0h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "window": "輕旅行 B [5月新綠 4天]",
+      "route": "TPE-NGO → 日本北陸",
+      "filter_status": "FILTERED_TIME_LIMIT",
+      "filter_reason": "輕旅行物理時間淘汰：4天行程，跳板 NGO 單程接駁 3.5h > 2.0h 上限，直接淘汰不顯示"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "harbin",
+      "core_dest_name": "哈爾濱",
+      "core_dest_icon": "❄️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：北京首都 (PEK) → 哈爾濱",
+      "route": "TPE-PEK → 哈爾濱",
+      "entry_airport": "PEK",
+      "exit_airport": "PEK",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "加計交通費後反比直飛貴 NT$1,808，過濾不推薦",
+      "airline": "國泰航空",
+      "is_lcc": false,
+      "stops": 1,
+      "flight_duration": "6小時15分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 12440,
+      "baggage_fee_twd": 0,
+      "ground_transport_twd": 4500,
+      "one_way_transit_hours": 4.5,
+      "ground_transit_time": "京哈高鐵單程約 4.5~5 小時（來回約 9.5h）",
+      "ground_pass_name": "京哈高鐵二等座來回估算",
+      "route_highlights": "由 北京首都 進，搭 京哈高鐵二等座來回估算（京哈高鐵單程約 4.5~5 小時（來回約 9.5h））前往 哈爾濱",
+      "effective_total_twd": 16940,
+      "core_best_total_twd": 15132,
+      "savings_vs_core_twd": -1808,
+      "target_price_twd": 14500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDUEVLGhwSCjIwMjctMDYtMTIoAWoFEgNQRUtyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：東京 (NRT/HND) (TYO) → 日本東北",
+      "route": "TPE-TYO → 日本東北",
+      "entry_airport": "TYO",
+      "exit_airport": "TYO",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "加計交通費後反比直飛貴 NT$380，過濾不推薦",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "3小時15分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 11313,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 6400,
+      "one_way_transit_hours": 2.5,
+      "ground_transit_time": "機場進出+東北新幹線單程約 2.5~3.5 小時（福島至青森）",
+      "ground_pass_name": "JR 東日本鐵路周遊券（東北地區 5日）",
+      "route_highlights": "由 東京 (NRT/HND) 進，搭 JR 東日本鐵路周遊券（東北地區 5日）（機場進出+東北新幹線單程約 2.5~3.5 小時（福島至青森））前往 日本東北",
+      "effective_total_twd": 20313,
+      "core_best_total_twd": 19933,
+      "savings_vs_core_twd": -380,
+      "target_price_twd": 16000,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDVFlPGhwSCjIwMjctMDYtMTIoAWoFEgNUWU9yBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：大阪關西 (KIX) → 日本北陸",
+      "route": "TPE-KIX → 日本北陸",
+      "entry_airport": "KIX",
+      "exit_airport": "KIX",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$16,774 超過目標價 NT$15,500，過濾不推薦",
+      "airline": "捷星日本航空",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時35分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 10074,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4100,
+      "one_way_transit_hours": 3.0,
+      "ground_transit_time": "HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤",
+      "ground_pass_name": "JR 關西&北陸地區鐵路周遊券 (7日)",
+      "route_highlights": "由 大阪關西 進，搭 JR 關西&北陸地區鐵路周遊券 (7日)（HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤）前往 日本北陸",
+      "effective_total_twd": 16774,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMDYtMTIoAWoFEgNLSVhyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：名古屋中部 (NGO) → 日本北陸",
+      "route": "TPE-NGO → 日本北陸",
+      "entry_airport": "NGO",
+      "exit_airport": "NGO",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$18,680 超過目標價 NT$15,500，過濾不推薦",
+      "airline": "樂桃航空",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時55分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 11780,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4300,
+      "one_way_transit_hours": 3.5,
+      "ground_transit_time": "昇龍道高速巴士/特急單程約 3~3.5 小時",
+      "ground_pass_name": "昇龍道巴士周遊券／高山北陸 Pass 估算",
+      "route_highlights": "由 名古屋中部 進，搭 昇龍道巴士周遊券／高山北陸 Pass 估算（昇龍道高速巴士/特急單程約 3~3.5 小時）前往 日本北陸",
+      "effective_total_twd": 18680,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMTIoAWoFEgNOR09yBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：大阪關西 (KIX) → 山陰出雲鳥取",
+      "route": "TPE-KIX → 山陰出雲鳥取",
+      "entry_airport": "KIX",
+      "exit_airport": "KIX",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "加計交通費後反比直飛貴 NT$2,312，過濾不推薦",
+      "airline": "捷星日本航空",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時35分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 10074,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 3800,
+      "one_way_transit_hours": 3.0,
+      "ground_transit_time": "關空進出+超級白兔號單程約 3 小時至鳥取",
+      "ground_pass_name": "JR 關西&山陰／山陰岡山 Pass 估算",
+      "route_highlights": "由 大阪關西 進，搭 JR 關西&山陰／山陰岡山 Pass 估算（關空進出+超級白兔號單程約 3 小時至鳥取）前往 山陰出雲鳥取",
+      "effective_total_twd": 16474,
+      "core_best_total_twd": 14162,
+      "savings_vs_core_twd": -2312,
+      "target_price_twd": 10500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMDYtMTIoAWoFEgNLSVhyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_1",
+      "window": "Window 1 [端午檔期 8天]",
+      "tier": "standard_holiday",
+      "tier_label": "5~8天標準假期",
+      "days": 8,
+      "leave_hint": "端午連假請假延伸 8 天",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "core_dest_id": "sanin",
+      "core_dest_name": "山陰出雲鳥取",
+      "core_dest_icon": "⛩️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：福岡 (FUK) → 山陰出雲鳥取",
+      "route": "TPE-FUK → 山陰出雲鳥取",
+      "entry_airport": "FUK",
+      "exit_airport": "FUK",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "加計交通費後反比直飛貴 NT$5,979，過濾不推薦",
+      "airline": "宿霧太平洋航空",
+      "is_lcc": true,
+      "stops": 1,
+      "flight_duration": "14小時45分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 12541,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 5000,
+      "one_way_transit_hours": 4.0,
+      "ground_transit_time": "山陽新幹線+特急單程約 3.5~4.5 小時至出雲",
+      "ground_pass_name": "JR 山陽&山陰地區鐵路周遊券 (7日)",
+      "route_highlights": "由 福岡 進，搭 JR 山陽&山陰地區鐵路周遊券 (7日)（山陽新幹線+特急單程約 3.5~4.5 小時至出雲）前往 山陰出雲鳥取",
+      "effective_total_twd": 20141,
+      "core_best_total_twd": 14162,
+      "savings_vs_core_twd": -5979,
+      "target_price_twd": 10500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDRlVLGhwSCjIwMjctMDYtMTIoAWoFEgNGVUtyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：大阪關西 (KIX) → 日本北陸",
+      "route": "TPE-KIX → 日本北陸",
+      "entry_airport": "KIX",
+      "exit_airport": "KIX",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$16,106 超過目標價 NT$15,500，過濾不推薦",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時45分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 9406,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4100,
+      "one_way_transit_hours": 3.0,
+      "ground_transit_time": "HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤",
+      "ground_pass_name": "JR 關西&北陸地區鐵路周遊券 (7日)",
+      "route_highlights": "由 大阪關西 進，搭 JR 關西&北陸地區鐵路周遊券 (7日)（HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤）前往 日本北陸",
+      "effective_total_twd": 16106,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMDktMjYoAWoFEgNLSVhyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_3",
+      "window": "Window 3 [中秋/教師節 9天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 9,
+      "leave_hint": "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-09-18",
+      "return_date": "2027-09-26",
+      "travel_dates": "2027-09-18 ~ 2027-09-26",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：名古屋中部 (NGO) → 日本北陸",
+      "route": "TPE-NGO → 日本北陸",
+      "entry_airport": "NGO",
+      "exit_airport": "NGO",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$16,809 超過目標價 NT$15,500，過濾不推薦",
+      "airline": "台灣虎航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時55分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 9909,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4300,
+      "one_way_transit_hours": 3.5,
+      "ground_transit_time": "昇龍道高速巴士/特急單程約 3~3.5 小時",
+      "ground_pass_name": "昇龍道巴士周遊券／高山北陸 Pass 估算",
+      "route_highlights": "由 名古屋中部 進，搭 昇龍道巴士周遊券／高山北陸 Pass 估算（昇龍道高速巴士/特急單程約 3~3.5 小時）前往 日本北陸",
+      "effective_total_twd": 16809,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 15500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDktMTgoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDktMjYoAWoFEgNOR09yBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "tohoku",
+      "core_dest_name": "日本東北",
+      "core_dest_icon": "🍁",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：東京 (NRT/HND) (TYO) → 日本東北",
+      "route": "TPE-TYO → 日本東北",
+      "entry_airport": "TYO",
+      "exit_airport": "TYO",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$19,431 超過目標價 NT$16,500，過濾不推薦",
+      "airline": "酷航",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "3小時30分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 10431,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 6400,
+      "one_way_transit_hours": 2.5,
+      "ground_transit_time": "機場進出+東北新幹線單程約 2.5~3.5 小時（福島至青森）",
+      "ground_pass_name": "JR 東日本鐵路周遊券（東北地區 5日）",
+      "route_highlights": "由 東京 (NRT/HND) 進，搭 JR 東日本鐵路周遊券（東北地區 5日）（機場進出+東北新幹線單程約 2.5~3.5 小時（福島至青森））前往 日本東北",
+      "effective_total_twd": 19431,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 16500,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDVFlPGhwSCjIwMjctMTAtMjUoAWoFEgNUWU9yBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    },
+    {
+      "timestamp": "2026-12-07 14:33:22",
+      "window_id": "window_4",
+      "window": "Window 4 [雙十/光復秋楓 10天]",
+      "tier": "extended_loop",
+      "tier_label": "9~12天連假大環線",
+      "days": 10,
+      "leave_hint": "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）",
+      "depart_date": "2027-10-16",
+      "return_date": "2027-10-25",
+      "travel_dates": "2027-10-16 ~ 2027-10-25",
+      "core_dest_id": "hokuriku",
+      "core_dest_name": "日本北陸",
+      "core_dest_icon": "🏔️",
+      "proposal_type": "hub",
+      "proposal_title": "高 CP 跳板：大阪關西 (KIX) → 日本北陸",
+      "route": "TPE-KIX → 日本北陸",
+      "entry_airport": "KIX",
+      "exit_airport": "KIX",
+      "status": "OPEN",
+      "filter_status": "FILTERED_LOW_CP",
+      "filter_reason": "核心未開賣且跳板含交通總價 NT$24,679 超過目標價 NT$16,000，過濾不推薦",
+      "airline": "亞洲航空",
+      "is_lcc": true,
+      "stops": 0,
+      "flight_duration": "2小時50分",
+      "layover_tag": "",
+      "layover_detail": "",
+      "flight_price_twd": 17979,
+      "baggage_fee_twd": 2600,
+      "ground_transport_twd": 4100,
+      "one_way_transit_hours": 3.0,
+      "ground_transit_time": "HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤",
+      "ground_pass_name": "JR 關西&北陸地區鐵路周遊券 (7日)",
+      "route_highlights": "由 大阪關西 進，搭 JR 關西&北陸地區鐵路周遊券 (7日)（HARUKA+雷鳥號+北陸新幹線單程約 3 小時至金澤）前往 日本北陸",
+      "effective_total_twd": 24679,
+      "core_best_total_twd": null,
+      "savings_vs_core_twd": null,
+      "target_price_twd": 16000,
+      "hit_target": "NO",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMTAtMTYoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMTAtMjUoAWoFEgNLSVhyBRIDVFBFQgIBAUgBmAEB&hl=zh-TW&curr=TWD"
+    }
+  ]
+};
+/* __DASHBOARD_DATA_END__ */
+
+    const state = {
+      dest: "all",
+      tier: "all",
+      type: "all",
+      showNotOpen: true,
+    };
+
+    function fmtTwd(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "-";
+      return "NT$" + Number(n).toLocaleString("zh-TW");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderLayoverBanner(r) {
+      if (!r.layover_tag) return "";
+      let cls = "layover-smooth";
+      if (r.layover_tag.includes("順遊中轉城")) cls = "layover-city";
+      else if (r.layover_tag.includes("過夜轉機")) cls = "layover-night";
+      const detail = r.layover_detail
+        ? `<span class="layover-detail">${escapeHtml(r.layover_detail)}</span>`
+        : "";
+      return `<div class="layover-banner ${cls}"><span>${escapeHtml(r.layover_tag)}</span>${detail}</div>`;
+    }
+
+    function renderAll(data) {
+      if (!data) {
+        document.getElementById("cardsGrid").innerHTML =
+          '<div class="empty-state">尚未載入票價資料，請先執行 <code>run_daily.bat</code> 或 <code>python fetch_prices.py</code>。</div>';
+        return;
+      }
+
+      document.getElementById("updatedAt").textContent =
+        `最後更新：${data.meta.updated_at} ｜ ${data.meta.adults}位成人・每人含稅台幣`;
+
+      const s = data.summary;
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-label">鎖定核心目的地</div>
+          <div class="kpi-value">${s.core_destination_count}</div>
+          <div class="kpi-sub">100% 聚焦 6 大核心</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">🎯 已達目標價</div>
+          <div class="kpi-value">${s.hit_target_count}</div>
+          <div class="kpi-sub">含行李與接駁總價 &le; 目標</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-label">⚡ 高 CP 跳板勝出</div>
+          <div class="kpi-value">${s.hub_passed_count}</div>
+          <div class="kpi-sub">通過時間與省 &ge; NT$${data.meta.hub_min_savings_twd.toLocaleString()}</div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-label">🌟 跨區開口大環線</div>
+          <div class="kpi-value">${s.open_jaw_count}</div>
+          <div class="kpi-sub">9~12天不走回頭路方案</div>
+        </div>
+        <div class="kpi-card kpi-muted">
+          <div class="kpi-label">🛡️ 已淘汰跳板</div>
+          <div class="kpi-value">${s.filtered_out_count}</div>
+          <div class="kpi-sub">超時或無 CP 優勢已隱藏</div>
+        </div>
+      `;
+
+      document.getElementById("filteredBadge").textContent =
+        `🛡️ 已自動淘汰超時／低 CP 跳板：${s.filtered_out_count} 筆`;
+
+      const destRow = document.getElementById("destFilterRow");
+      destRow.innerHTML = `<span class="filter-label">核心目的地</span>`;
+      const allBtn = document.createElement("button");
+      allBtn.className = "pill" + (state.dest === "all" ? " active" : "");
+      allBtn.dataset.dest = "all";
+      allBtn.textContent = "全部 6 大核心";
+      destRow.appendChild(allBtn);
+
+      for (const d of data.core_destinations) {
+        const btn = document.createElement("button");
+        btn.className = "pill" + (state.dest === d.id ? " active" : "");
+        btn.dataset.dest = d.id;
+        btn.textContent = `${d.icon} ${d.rank}. ${d.name}`;
+        destRow.appendChild(btn);
+      }
+
+      destRow.querySelectorAll(".pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.dest = btn.dataset.dest;
+          destRow.querySelectorAll(".pill").forEach((b) => b.classList.toggle("active", b === btn));
+          renderCards(data);
+        });
+      });
+
+      document.querySelectorAll("#tierFilterRow .pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.tier = btn.dataset.tier;
+          document.querySelectorAll("#tierFilterRow .pill").forEach((b) => b.classList.toggle("active", b === btn));
+          renderCards(data);
+        });
+      });
+
+      document.querySelectorAll("#typeFilterRow .pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.type = btn.dataset.type;
+          document.querySelectorAll("#typeFilterRow .pill").forEach((b) => b.classList.toggle("active", b === btn));
+          renderCards(data);
+        });
+      });
+
+      document.getElementById("showNotOpen").addEventListener("change", (e) => {
+        state.showNotOpen = e.target.checked;
+        renderCards(data);
+      });
+
+      renderCards(data);
+    }
+
+    function renderCards(data) {
+      let items = [...data.recommendations];
+
+      if (state.dest !== "all") {
+        items = items.filter((r) => r.core_dest_id === state.dest);
+      }
+      if (state.tier !== "all") {
+        items = items.filter((r) => r.tier === state.tier);
+      }
+      if (state.type === "hit") {
+        items = items.filter((r) => r.status === "OPEN" && r.hit_target === "YES");
+      } else if (state.type !== "all") {
+        items = items.filter((r) => r.proposal_type === state.type);
+      }
+      if (!state.showNotOpen) {
+        items = items.filter((r) => r.status === "OPEN");
+      }
+
+      items.sort((a, b) => {
+        const openA = a.status === "OPEN" ? 0 : 1;
+        const openB = b.status === "OPEN" ? 0 : 1;
+        if (openA !== openB) return openA - openB;
+        if (openA === 1) return a.depart_date.localeCompare(b.depart_date);
+
+        const hitA = a.hit_target === "YES" ? 0 : 1;
+        const hitB = b.hit_target === "YES" ? 0 : 1;
+        if (hitA !== hitB) return hitA - hitB;
+
+        const loopBoostA = (a.tier === "extended_loop" && a.proposal_type === "open_jaw") ? 0 : 1;
+        const loopBoostB = (b.tier === "extended_loop" && b.proposal_type === "open_jaw") ? 0 : 1;
+        if (loopBoostA !== loopBoostB) return loopBoostA - loopBoostB;
+
+        const diffA = (a.effective_total_twd ?? 999999) - a.target_price_twd;
+        const diffB = (b.effective_total_twd ?? 999999) - b.target_price_twd;
+        return diffA - diffB;
+      });
+
+      document.getElementById("resultCount").textContent = `${items.length} 筆`;
+
+      const grid = document.getElementById("cardsGrid");
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="empty-state">目前篩選條件下沒有符合的推薦方案（超時或無 CP 優勢跳板已自動淘汰）。</div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map((r) => {
+        const isOpen = r.status === "OPEN";
+        const isHit = isOpen && r.hit_target === "YES";
+        const isLoop = r.proposal_type === "open_jaw";
+        const isHub = r.proposal_type === "hub";
+
+        const typeBadge = isLoop
+          ? '<span class="badge badge-loop">🌟 開口大環線</span>'
+          : isHub
+            ? '<span class="badge badge-hub">⚡ 高 CP 跳板</span>'
+            : '<span class="badge badge-core">✈️ 直飛核心</span>';
+
+        const statusBadge = !isOpen
+          ? '<span class="badge badge-pending">⏳ 尚未開賣</span>'
+          : isHit
+            ? '<span class="badge badge-hit">🎯 達標</span>'
+            : '';
+
+        const cardClasses = [
+          "card",
+          isHit ? "is-hit" : "",
+          isLoop && isOpen ? "is-open-jaw" : "",
+          !isOpen ? "is-not-open" : "",
+        ].join(" ");
+
+        let priceSection = "";
+        if (isOpen) {
+          const diff = r.effective_total_twd - r.target_price_twd;
+          const diffText = diff <= 0
+            ? `<strong class="under">低於目標 ${fmtTwd(Math.abs(diff))}</strong>`
+            : `<strong class="over">高於目標 +${fmtTwd(diff)}</strong>`;
+          const bagLabel = r.baggage_fee_twd > 0
+            ? `廉航託運 ${fmtTwd(r.baggage_fee_twd)}`
+            : (r.tier === "short_getaway" ? "輕旅行裸票 NT$0" : (r.is_lcc ? "廉航 NT$0" : "傳統航空含行李 NT$0"));
+          const stopsLabel = r.stops === 0 ? "直飛" : `${r.stops}次轉機`;
+          const groundChip = r.ground_transport_twd > 0
+            ? `🚄 ${escapeHtml(r.ground_pass_name || "地面交通")} ${fmtTwd(r.ground_transport_twd)}`
+            : `🚄 交通 NT$0`;
+
+          priceSection = `
+            <div class="price-block">
+              <div class="price-main-row">
+                <div class="price-total">${fmtTwd(r.effective_total_twd)}<span>/人 實際總價</span></div>
+                <div class="price-target">目標 ${fmtTwd(r.target_price_twd)}｜${diffText}</div>
+              </div>
+              <div class="breakdown">
+                <span class="breakdown-chip">✈️ 機票 ${fmtTwd(r.flight_price_twd)}</span>
+                <span class="breakdown-chip">🧳 ${bagLabel}</span>
+                <span class="breakdown-chip">${groundChip}</span>
+              </div>
+            </div>
+            ${renderLayoverBanner(r)}
+            ${isHub ? `<div class="savings-banner">⚡ ${escapeHtml(r.filter_reason)}</div>` : ""}
+            ${isLoop ? `<div class="loop-banner">🌟 ${escapeHtml(r.route_highlights || r.filter_reason)}</div>` : ""}
+            <div class="flight-details">
+              <div><strong>航空公司：</strong>${escapeHtml(r.airline)}（${stopsLabel}・去程 ${escapeHtml(r.flight_duration)}）</div>
+              <div><strong>地面接駁：</strong>${escapeHtml(r.ground_pass_name || "核心直達")}（${escapeHtml(r.ground_transit_time)}）</div>
+            </div>
+          `;
+        } else {
+          const groundInfo = r.ground_transport_twd > 0
+            ? `｜地面交通預設 ${escapeHtml(r.ground_pass_name)} ${fmtTwd(r.ground_transport_twd)}`
+            : "";
+          priceSection = `
+            <div class="price-block">
+              <div class="price-main-row">
+                <div class="price-total" style="color:#94a3b8;font-size:1.12rem;">尚未開賣 (NOT_OPEN_YET)</div>
+                <div class="price-target">目標 ${fmtTwd(r.target_price_twd)}</div>
+              </div>
+              <div class="breakdown">
+                <span class="breakdown-chip">遠期 2027 航班尚未釋票${groundInfo}</span>
+              </div>
+            </div>
+            <div class="flight-details">
+              <div><strong>核心說明：</strong>${escapeHtml(r.route_highlights || "待航空公司開放 2027 班表")}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <article class="${cardClasses}">
+            <div class="card-top">
+              <div class="dest-tag">${escapeHtml(r.core_dest_icon)} ${escapeHtml(r.core_dest_name)}</div>
+              <div class="badges">${typeBadge}${statusBadge}</div>
+            </div>
+            <div class="route-title">${escapeHtml(r.proposal_title)}</div>
+            <div class="window-meta">
+              <span class="tier-chip">${escapeHtml(r.tier_label)}・${r.days}天</span>
+              <span>${escapeHtml(r.window)}</span>
+              <span>${escapeHtml(r.travel_dates)}</span>
+            </div>
+            ${priceSection}
+            <div class="card-footer">
+              <span class="route-code">${escapeHtml(r.route)}</span>
+              <a class="cta-link" href="${escapeHtml(r.search_url)}" target="_blank" rel="noopener noreferrer">
+                Google Flights 查價 →
+              </a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    (function init() {
+      if (window.DASHBOARD_DATA) {
+        renderAll(window.DASHBOARD_DATA);
+      } else {
+        fetch("dashboard_data.json")
+          .then((r) => r.json())
+          .then(renderAll)
+          .catch(() => renderAll(null));
+      }
+    })();
+  </script>
+</body>
+</html>
