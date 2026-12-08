@@ -1,9 +1,9 @@
-name: Daily 2027 Flight Price Check
+name: 2027 Flight Price Check & Zero-Token Audit (Every 8 Hours)
 
 on:
   schedule:
-    # 每天 00:30 UTC = 台灣時間 (UTC+8) 早上 08:30 自動執行
-    - cron: '30 0 * * *'
+    # 每 8 小時自動執行一次 (UTC 00:00 / 08:00 / 16:00 = 台灣時間 CST 08:00 / 16:00 / 00:00)
+    - cron: '0 */8 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,11 +38,11 @@ jobs:
       - name: Run 0-token rule validation (pre-check)
         run: python validate_rules.py
 
-      - name: Fetch 2027 flight prices and build index.html
+      - name: Fetch 2027 flight prices (1-adult round-trip bare fare)
         run: python fetch_prices.py
 
-      - name: Run 0-token output verification (post-check)
-        run: python validate_rules.py --check-output
+      - name: Run zero-screenshot URL & live price audit (--audit-urls --prune-anomalies)
+        run: python validate_rules.py --check-output --audit-urls --prune-anomalies
 
       - name: Commit and push updated dashboard & history
         run: |
@@ -52,24 +52,57 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: daily 2027 flight prices update ($(date +'%Y-%m-%d %H:%M CST'))"
+            git commit -m "chore: 2027 flight prices & audit update ($(date +'%Y-%m-%d %H:%M CST'))"
             git push
           fi
 
-      - name: Send daily email digest via GitHub Issue
+      - name: Send email digest via GitHub Issue (08:00 CST daily or <NT$13,000 new flash deal only)
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
+            const now = new Date();
+            const cstHour = Number(
+              new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Taipei',
+                hour: '2-digit',
+                hour12: false,
+              }).format(now)
+            );
+            const isManual = context.eventName === 'workflow_dispatch';
+            // 涵蓋 08:00 CST 班次（容忍 GitHub Actions 排程延遲與抓價耗時至 09:xx）
+            const isMorningRun = cstHour === 8 || cstHour === 9;
+
+            let newFlashDeals = [];
+            let healthText = '';
+            if (fs.existsSync('dashboard_data.json')) {
+              const data = JSON.parse(fs.readFileSync('dashboard_data.json', 'utf8'));
+              newFlashDeals = Array.isArray(data.new_flash_deals) ? data.new_flash_deals : [];
+              healthText = (data.audit_health && data.audit_health.summary_text) || '';
+            }
+            const hasFlashDeal = newFlashDeals.length > 0;
+
+            if (!isMorningRun && !isManual && !hasFlashDeal) {
+              console.log(
+                `[防吵機制] 目前台灣時間 ${cstHour}:xx 非 08:00 班次，且未偵測到全新 <NT$13,000 破盤甜蜜價；已安靜更新網頁儀表板，不寄發通知信。`
+              );
+              return;
+            }
+
             const digest = fs.existsSync('daily_digest.md')
               ? fs.readFileSync('daily_digest.md', 'utf8')
-              : '今日機票巡檢已完成，請直接開啟儀表板查看最新票價。';
-            const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+              : '機票巡檢已完成，請開啟儀表板查看最新票價。';
+            const today = now.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+            const title =
+              !isMorningRun && !isManual && hasFlashDeal
+                ? `🚨 2027 破盤甜蜜價警報 (<1.3萬｜共 ${newFlashDeals.length} 筆｜${today})`
+                : `✈️ 2027 機票每日實價快報 (${today})`;
+
             const issue = await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              title: `✈️ 2027 機票每日快報 (${today})`,
-              body: `${digest}\n\n---\n🔗 **手機互動看盤網址**：https://${context.repo.owner}.github.io/${context.repo.repo}/`
+              title,
+              body: `${healthText ? `> **自動對帳狀態**：${healthText}\n\n` : ''}${digest}\n\n---\n🔗 **互動看盤網址**：https://${context.repo.owner}.github.io/${context.repo.repo}/`
             });
             await github.rest.issues.update({
               owner: context.repo.owner,
