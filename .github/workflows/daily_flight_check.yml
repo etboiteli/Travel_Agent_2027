@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: daily-flight-check
@@ -54,3 +55,25 @@ jobs:
             git commit -m "chore: daily 2027 flight prices update ($(date +'%Y-%m-%d %H:%M CST'))"
             git push
           fi
+
+      - name: Send daily email digest via GitHub Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const digest = fs.existsSync('daily_digest.md')
+              ? fs.readFileSync('daily_digest.md', 'utf8')
+              : '今日機票巡檢已完成，請直接開啟儀表板查看最新票價。';
+            const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `✈️ 2027 機票每日快報 (${today})`,
+              body: `${digest}\n\n---\n🔗 **手機互動看盤網址**：https://${context.repo.owner}.github.io/${context.repo.repo}/`
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.data.number,
+              state: 'closed'
+            });
