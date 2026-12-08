@@ -227,8 +227,27 @@ def validate_config_and_logic() -> list[str]:
         failures,
     )
 
-    # 7. 中國十一連假避開驗證
+    # 7. 中國十一連假避開驗證 + 3–5天輕旅行 (4月/5月/11月) 與雙切入日防漏抓檢查
+    small_months_by_zone: dict[str, set[str]] = {zid: set() for zid in EXPECTED_ZONE_IDS}
     for w in windows:
+        if w.get("tier") == "small_3_5":
+            mk = str(w.get("month_key") or str(w["depart_date"])[:7])
+            pairs = w.get("date_pairs") or []
+            assert_true(
+                len(pairs) >= 2,
+                f"3–5天輕旅行 {w['name']} 須同時設定週五去與週六去兩組 date_pairs",
+                failures,
+            )
+            dep_weekdays = {datetime.fromisoformat(str(p["depart"])).weekday() for p in pairs}
+            assert_true(
+                4 in dep_weekdays and 5 in dep_weekdays,
+                f"3–5天輕旅行 {w['name']} 須包含週五 (Fri) 與週六 (Sat) 兩組切入日：{pairs}",
+                failures,
+            )
+            for zid in w.get("zones", []):
+                if zid in small_months_by_zone:
+                    small_months_by_zone[zid].add(mk)
+
         for zid in w.get("zones", []):
             if zid in zones and zones[zid].get("country") == "CN":
                 assert_true(
@@ -236,6 +255,70 @@ def validate_config_and_logic() -> list[str]:
                     f"大陸生活圈 {zid} 時間窗 {w['name']} 與 9/30~10/7 十一連假重疊",
                     failures,
                 )
+
+    for zid, months in small_months_by_zone.items():
+        missing_m = {"2027-04", "2027-05", "2027-11"} - months
+        assert_true(
+            not missing_m,
+            f"生活圈 {zid} 缺少 3–5天輕旅行檔期月份：{sorted(missing_m)}",
+            failures,
+        )
+
+    # 8. 雙切入日取最低價單元測試（避免廉航星期幾沒飛被 >2萬轉機票誤殺）
+    p_fri = {"depart": "2027-04-16", "return": "2027-04-19", "label": "週五去～週一回"}
+    p_sat = {"depart": "2027-04-17", "return": "2027-04-20", "label": "週六去～週二回"}
+    res_fri = fp.FetchResult(
+        status="OPEN",
+        best_flight=fp.FlightOption(airlines=["星宇航空"], stops=1, duration_minutes=400, total_price_twd=47216, per_person_price_twd=23608, bucket="best"),
+    )
+    res_sat = fp.FetchResult(
+        status="OPEN",
+        best_flight=fp.FlightOption(airlines=["台灣虎航"], stops=0, duration_minutes=155, total_price_twd=18324, per_person_price_twd=9162, bucket="best"),
+    )
+    win_pair, win_res = fp.pick_best_date_pair_result(
+        [(p_fri, res_fri), (p_sat, res_sat)],
+        days=4,
+        short_max_days=4,
+        lcc_keywords=rules.get("lcc_airlines", []),
+        lcc_rt_baggage=2600,
+    )
+    assert_true(
+        win_pair["depart"] == "2027-04-17" and win_res.best_flight is not None and win_res.best_flight.per_person_price_twd == 9162,
+        f"雙切入日比價應選週六去 NT$9,162，實際：{win_pair}",
+        failures,
+    )
+
+    # 9. 大陸生活圈 TPE+TSA 雙起點、max_stops=2 與分開開票兩岸直飛門戶檢查
+    cn_rules = rules.get("china_rules", {})
+    assert_true(
+        set(cn_rules.get("origins", [])) == {"TPE", "TSA"},
+        f"china_rules.origins 須同時包含 TPE 與 TSA：{cn_rules.get('origins')}",
+        failures,
+    )
+    assert_true(
+        int(cn_rules.get("max_stops", 0)) == 2,
+        f"china_rules.max_stops 須放寬至 2：{cn_rules.get('max_stops')}",
+        failures,
+    )
+    assert_true(
+        "30~60" in str(cn_rules.get("fare_tip", "")),
+        "china_rules.fare_tip 須說明大陸國內段 3~4 折特價艙於出發前 30~60 天釋出",
+        failures,
+    )
+    gw_codes = {(g["origin"], g["destination"]) for g in cn_rules.get("split_ticket_gateways", [])}
+    for req_gw in [("TPE", "PVG"), ("TSA", "SHA"), ("TPE", "SZX"), ("TSA", "TFU")]:
+        assert_true(
+            req_gw in gw_codes,
+            f"china_rules.split_ticket_gateways 缺少兩岸直飛門戶 {req_gw}",
+            failures,
+        )
+    for cn_zid in ("cn_northeast", "sichuan"):
+        cz = zones.get(cn_zid, {})
+        assert_true(
+            set(cz.get("origins", [])) == {"TPE", "TSA"} and int(cz.get("max_stops", 0)) == 2,
+            f"大陸生活圈 {cn_zid} 須設定 origins=[TPE, TSA] 且 max_stops=2",
+            failures,
+        )
 
     return failures
 
@@ -249,12 +332,23 @@ def validate_outputs() -> list[str]:
 
     html_text = INDEX_HTML_PATH.read_text(encoding="utf-8")
     assert_true("window.DASHBOARD_DATA = {" in html_text, "index.html 尚未內嵌 window.DASHBOARD_DATA", failures)
+    assert_true('id="monthFilterRow"' in html_text, "index.html 缺少第三排【出發月份／檔期】篩選器 (monthFilterRow)", failures)
 
     payload = json.loads(DASHBOARD_JSON_PATH.read_text(encoding="utf-8"))
+    assert_true(
+        isinstance(payload.get("month_filters"), list) and len(payload["month_filters"]) >= 5,
+        "dashboard_data.json 缺少 month_filters 月份清單",
+        failures,
+    )
     proposals = payload.get("proposals", [])
 
     for r in proposals:
         assert_true(r.get("zone_id") in EXPECTED_ZONE_IDS, f"出現非 6 大生活圈項目：{r.get('zone_id')}", failures)
+        assert_true(
+            bool(r.get("month_key")) and bool(r.get("month_label")),
+            f"方案缺少 month_key / month_label：{r.get('window')} {r.get('route')}",
+            failures,
+        )
 
         # 硬上限驗證：預設可見清單絕不可包含 >= 20,000 的純機票
         if r.get("status") == "OPEN":
@@ -301,6 +395,14 @@ def validate_outputs() -> list[str]:
             assert_true(
                 bool(lp.get("time_window")) and bool(lp.get("airline_policy")) and bool(lp.get("lodging_advice")),
                 f"過夜轉機缺少詳情：{r['route']} {lp}",
+                failures,
+            )
+
+        # 大陸生活圈卡片必須含「大陸遠期票價特性提示」
+        if r.get("zone_id") in ("cn_northeast", "sichuan"):
+            assert_true(
+                "30~60" in str(r.get("china_fare_tip", "")),
+                f"大陸卡片缺少 30~60 天遠期票價特性提示：{r.get('window')} {r.get('route')}",
                 failures,
             )
 

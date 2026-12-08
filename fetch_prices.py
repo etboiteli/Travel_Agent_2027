@@ -58,7 +58,7 @@ DASHBOARD_JSON_PATH = BASE_DIR / "dashboard_data.json"
 INDEX_HTML_PATH = BASE_DIR / "index.html"
 
 GOOGLE_FLIGHTS_URL = "https://www.google.com/travel/flights"
-REQUEST_DELAY_SECONDS = 0.45
+REQUEST_DELAY_SECONDS = 0.35
 REQUEST_TIMEOUT_SECONDS = 25
 
 CSV_COLUMNS = [
@@ -566,13 +566,14 @@ def build_query_params(
     defaults: dict[str, Any],
     language: str = "zh-TW",
     max_layover_minutes: int | None = 1680,
+    max_stops_override: int | None = None,
 ) -> tuple[dict[str, str], str]:
     adults = int(defaults.get("adults", 2))
     children = int(defaults.get("children", 0))
     infants_in_seat = int(defaults.get("infants_in_seat", 0))
     infants_on_lap = int(defaults.get("infants_on_lap", 0))
     seat = str(defaults.get("seat", "economy"))
-    max_stops = defaults.get("max_stops", 1)
+    max_stops = max_stops_override if max_stops_override is not None else defaults.get("max_stops", 1)
     if max_stops is not None:
         max_stops = int(max_stops)
     currency = str(defaults.get("currency", "TWD"))
@@ -685,44 +686,60 @@ def _extract_group_flights(
                     duration_minutes = sum(leg_durs)
 
             layover_info: LayoverInfo | None = None
+            exceeds_max_layover = False
             if stops >= 1:
                 raw_layovers = flight[13] if len(flight) > 13 and isinstance(flight[13], list) else []
-                l_mins = None
-                l_code = ""
-                l_city = ""
-                if raw_layovers and isinstance(raw_layovers[0], list):
-                    lv = raw_layovers[0]
-                    if len(lv) > 0 and isinstance(lv[0], (int, float)):
-                        l_mins = int(lv[0])
-                    if len(lv) > 1 and lv[1]:
-                        l_code = str(lv[1])
-                    if len(lv) > 5 and lv[5]:
-                        l_city = str(lv[5])
-                    elif len(lv) > 4 and lv[4]:
-                        l_city = str(lv[4])
+                parsed_layovers: list[LayoverInfo] = []
+                lv_count = max(len(raw_layovers), max(0, len(legs) - 1))
+                for idx_lv in range(lv_count):
+                    l_mins = None
+                    l_code = ""
+                    l_city = ""
+                    if idx_lv < len(raw_layovers) and isinstance(raw_layovers[idx_lv], list):
+                        lv = raw_layovers[idx_lv]
+                        if len(lv) > 0 and isinstance(lv[0], (int, float)):
+                            l_mins = int(lv[0])
+                        if len(lv) > 1 and lv[1]:
+                            l_code = str(lv[1])
+                        if len(lv) > 5 and lv[5]:
+                            l_city = str(lv[5])
+                        elif len(lv) > 4 and lv[4]:
+                            l_city = str(lv[4])
 
-                start_dt = None
-                end_dt = None
-                if len(legs) >= 2 and isinstance(legs[0], list) and isinstance(legs[1], list):
-                    if len(legs[0]) > 21 and len(legs[1]) > 20:
-                        start_dt = _parse_google_dt(legs[0][21], legs[0][10])
-                        end_dt = _parse_google_dt(legs[1][20], legs[1][8])
-                    if not l_code and len(legs[0]) > 6 and legs[0][6]:
-                        l_code = str(legs[0][6])
-                    if l_mins is None and start_dt and end_dt and end_dt > start_dt:
-                        l_mins = int((end_dt - start_dt).total_seconds() // 60)
+                    start_dt = None
+                    end_dt = None
+                    if (
+                        idx_lv + 1 < len(legs)
+                        and isinstance(legs[idx_lv], list)
+                        and isinstance(legs[idx_lv + 1], list)
+                    ):
+                        if len(legs[idx_lv]) > 21 and len(legs[idx_lv + 1]) > 20:
+                            start_dt = _parse_google_dt(legs[idx_lv][21], legs[idx_lv][10])
+                            end_dt = _parse_google_dt(legs[idx_lv + 1][20], legs[idx_lv + 1][8])
+                        if not l_code and len(legs[idx_lv]) > 6 and legs[idx_lv][6]:
+                            l_code = str(legs[idx_lv][6])
+                        if l_mins is None and start_dt and end_dt and end_dt > start_dt:
+                            l_mins = int((end_dt - start_dt).total_seconds() // 60)
 
-                if l_mins is not None and l_mins > 0:
-                    # 【24小時內過夜上限】嚴格排除單程轉機超過 28 小時 (1680 分鐘) 的無效滯留票
-                    if max_layover_minutes is not None and l_mins > max_layover_minutes:
-                        continue
-                    layover_info = LayoverInfo(
-                        minutes=l_mins,
-                        airport_code=l_code,
-                        city=l_city,
-                        start_dt=start_dt,
-                        end_dt=end_dt,
-                    )
+                    if l_mins is not None and l_mins > 0:
+                        # 【24小時內過夜上限】嚴格排除任一轉機段超過 28 小時 (1680 分鐘) 的無效滯留票
+                        if max_layover_minutes is not None and l_mins > max_layover_minutes:
+                            exceeds_max_layover = True
+                            break
+                        parsed_layovers.append(
+                            LayoverInfo(
+                                minutes=l_mins,
+                                airport_code=l_code,
+                                city=l_city,
+                                start_dt=start_dt,
+                                end_dt=end_dt,
+                            )
+                        )
+                if exceeds_max_layover:
+                    continue
+                if parsed_layovers:
+                    # 2 次轉機時以最長轉機段作為主要中轉順遊／過夜判斷依據
+                    layover_info = max(parsed_layovers, key=lambda x: x.minutes)
 
             options.append(
                 FlightOption(
@@ -797,11 +814,21 @@ class FlightQueryClient:
             }
         )
         self.session.cookies.set("SOCS", "CAESHAgBEhIaAB", domain=".google.com")
-        self._cache: dict[tuple[str, tuple[tuple[str, str, str], ...]], FetchResult] = {}
+        self._cache: dict[tuple[str, tuple[tuple[str, str, str], ...], int | None], FetchResult] = {}
         self.http_calls = 0
 
-    def query(self, *, trip: str, legs: list[tuple[str, str, str]]) -> FetchResult:
-        cache_key = (trip, tuple(legs))
+    def query(
+        self,
+        *,
+        trip: str,
+        legs: list[tuple[str, str, str]],
+        max_stops: int | None = None,
+    ) -> FetchResult:
+        eff_max_stops = max_stops if max_stops is not None else self.defaults.get("max_stops", 1)
+        if eff_max_stops is not None:
+            eff_max_stops = int(eff_max_stops)
+
+        cache_key = (trip, tuple(legs), eff_max_stops)
         if cache_key in self._cache:
             return self._cache[cache_key]
 
@@ -809,9 +836,6 @@ class FlightQueryClient:
         children = int(self.defaults.get("children", 0))
         infants_in_seat = int(self.defaults.get("infants_in_seat", 0))
         priced_passengers = max(1, adults + children + infants_in_seat)
-        max_stops = self.defaults.get("max_stops", 1)
-        if max_stops is not None:
-            max_stops = int(max_stops)
 
         params, search_url = build_query_params(
             legs=legs,
@@ -819,6 +843,7 @@ class FlightQueryClient:
             defaults=self.defaults,
             language="zh-TW",
             max_layover_minutes=self.max_layover_minutes,
+            max_stops_override=eff_max_stops,
         )
 
         if self.http_calls > 0:
@@ -843,7 +868,7 @@ class FlightQueryClient:
             has_script, options = parse_flights_html(
                 resp.text,
                 priced_passengers=priced_passengers,
-                max_stops=max_stops,
+                max_stops=eff_max_stops,
                 max_layover_minutes=self.max_layover_minutes,
             )
             if not has_script and attempt == 0:
@@ -978,6 +1003,47 @@ def select_representative_options(
     return selected
 
 
+def pick_best_date_pair_result(
+    pair_results: list[tuple[dict[str, str], FetchResult]],
+    *,
+    days: int,
+    short_max_days: int = 4,
+    lcc_keywords: list[str] | None = None,
+    lcc_rt_baggage: int = 2600,
+) -> tuple[dict[str, str], FetchResult]:
+    """
+    在多組切入日（例如 3–5 天輕旅行的「週五去～週一回」與「週六去～週二回」）之間，
+    挑出純機票（含託運行李）最低價的一組；同價者優先直飛／轉機少／時長短。
+    避免因廉航非每日飛航而在單一星期誤抓到超過 2 萬元的轉機票。
+    """
+    keywords = lcc_keywords or []
+    open_candidates: list[tuple[tuple[int, int, int], dict[str, str], FetchResult]] = []
+    for pair_cfg, res in pair_results:
+        if res.status == "OPEN" and res.best_flight is not None:
+            bf = res.best_flight
+            lcc = is_lcc_airline(bf.airlines, keywords)
+            bag = compute_baggage_fee(
+                days=days,
+                is_lcc=lcc,
+                short_trip_max_days=short_max_days,
+                lcc_roundtrip_baggage_twd=lcc_rt_baggage,
+            )
+            airfare = bf.per_person_price_twd + bag
+            rank_key = (
+                airfare,
+                bf.stops,
+                bf.duration_minutes if bf.duration_minutes is not None else 99999,
+            )
+            open_candidates.append((rank_key, pair_cfg, res))
+
+    if open_candidates:
+        open_candidates.sort(key=lambda x: x[0])
+        _, best_pair, best_res = open_candidates[0]
+        return best_pair, best_res
+
+    return pair_results[0]
+
+
 def _min_return_layover_hours(
     return_options: list[FlightOption], preferred_airlines: list[str]
 ) -> float | None:
@@ -1028,11 +1094,13 @@ def evaluate_open_jaw(
     lcc_rt_baggage: int,
     lcc_ow_baggage: int,
     allow_oneway_fallback: bool,
+    max_stops: int | None = None,
 ) -> tuple[str, int | None, int, str, bool, int | str, str, str, dict[str, Any]]:
     empty_plan = build_layover_plan(layover_minutes=None)
     mc = client.query(
         trip="multi-city",
         legs=[(depart_date, origin, entry_code), (return_date, exit_code, origin)],
+        max_stops=max_stops,
     )
     if mc.status == "OPEN" and mc.best_flight is not None:
         bf = mc.best_flight
@@ -1070,11 +1138,11 @@ def evaluate_open_jaw(
     if not allow_oneway_fallback:
         return (mc.status, None, 0, "", False, "", "-", mc.search_url, empty_plan)
 
-    ow_out = client.query(trip="one-way", legs=[(depart_date, origin, entry_code)])
+    ow_out = client.query(trip="one-way", legs=[(depart_date, origin, entry_code)], max_stops=max_stops)
     if ow_out.status != "OPEN" or ow_out.best_flight is None:
         return (ow_out.status, None, 0, "", False, "", "-", mc.search_url, empty_plan)
 
-    ow_back = client.query(trip="one-way", legs=[(return_date, exit_code, origin)])
+    ow_back = client.query(trip="one-way", legs=[(return_date, exit_code, origin)], max_stops=max_stops)
     if ow_back.status != "OPEN" or ow_back.best_flight is None:
         return (ow_back.status, None, 0, "", False, "", "-", mc.search_url, empty_plan)
 
@@ -1231,6 +1299,64 @@ def inject_data_into_index_html(payload: dict[str, Any], html_path: Path) -> Non
         html_path.write_text(updated, encoding="utf-8")
 
 
+def fetch_china_split_ticket_refs(
+    *,
+    client: FlightQueryClient,
+    gateways: list[dict[str, str]],
+    depart_date: str,
+    return_date: str,
+    days: int,
+    short_max_days: int,
+    lcc_keywords: list[str],
+    lcc_rt_baggage: int,
+    hard_cap_twd: int,
+) -> list[dict[str, Any]]:
+    """
+    查詢台北 (TPE/TSA) ↔ 上海 (PVG/SHA) / 深圳 (SZX) / 成都 (TFU) 兩岸直飛底價（max_stops=0），
+    供遠期聯程票 > NT$20,000 或未開賣時分開購票參考（結果由 FlightQueryClient 自動快取共用）。
+    """
+    refs: list[dict[str, Any]] = []
+    for gw in gateways:
+        gw_o = str(gw["origin"])
+        gw_d = str(gw["destination"])
+        gw_name = str(gw.get("name", f"{gw_o}↔{gw_d}直飛"))
+        res = client.query(
+            trip="round-trip",
+            legs=[(depart_date, gw_o, gw_d), (return_date, gw_d, gw_o)],
+            max_stops=0,
+        )
+        if res.status != "OPEN" or res.best_flight is None:
+            continue
+        bf = res.best_flight
+        lcc = is_lcc_airline(bf.airlines, lcc_keywords)
+        bag = compute_baggage_fee(
+            days=days,
+            is_lcc=lcc,
+            short_trip_max_days=short_max_days,
+            lcc_roundtrip_baggage_twd=lcc_rt_baggage,
+        )
+        airfare_total = bf.per_person_price_twd + bag
+        if airfare_total >= hard_cap_twd:
+            continue
+        refs.append(
+            {
+                "origin": gw_o,
+                "destination": gw_d,
+                "route": f"{gw_o}-{gw_d}",
+                "gateway_name": gw_name,
+                "airline": " / ".join(bf.airlines),
+                "is_lcc": lcc,
+                "flight_price_twd": bf.per_person_price_twd,
+                "baggage_fee_twd": bag,
+                "airfare_with_baggage_twd": airfare_total,
+                "flight_duration": format_duration(bf.duration_minutes),
+                "search_url": res.search_url,
+            }
+        )
+    refs.sort(key=lambda x: x["airfare_with_baggage_twd"])
+    return refs
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1259,6 +1385,27 @@ def main() -> int:
     lcc_ow_baggage = int(rules.get("lcc_oneway_baggage_twd", 1300))
     lcc_keywords: list[str] = list(rules.get("lcc_airlines", []))
     blackout = rules.get("china_blackout", {"start": "2027-09-30", "end": "2027-10-07"})
+    china_rules = rules.get("china_rules", {})
+    china_origins: list[str] = list(china_rules.get("origins", ["TPE", "TSA"]))
+    china_max_stops = int(china_rules.get("max_stops", 2))
+    china_fare_tip = str(
+        china_rules.get(
+            "fare_tip",
+            "💡 大陸國內段 3~4 折特價艙通常於出發前 30~60 天釋出，目前顯示為遠期聯程基準價；亦可搭配兩岸直飛底價分開購票。",
+        )
+    )
+    china_split_gateways: list[dict[str, str]] = list(
+        china_rules.get(
+            "split_ticket_gateways",
+            [
+                {"origin": "TPE", "destination": "PVG", "name": "桃園↔上海浦東直飛"},
+                {"origin": "TSA", "destination": "SHA", "name": "松山↔上海虹橋直飛"},
+                {"origin": "TPE", "destination": "SZX", "name": "桃園↔深圳直飛"},
+                {"origin": "TSA", "destination": "TFU", "name": "松山↔成都天府直飛"},
+                {"origin": "TPE", "destination": "TFU", "name": "桃園↔成都天府直飛"},
+            ],
+        )
+    )
     layover_rules = rules.get("layover", {})
     max_layover_minutes = int(layover_rules.get("max_layover_minutes", 1680))
     stopover_min_h = float(layover_rules.get("single_stopover_min_hours", 12.0))
@@ -1293,10 +1440,17 @@ def main() -> int:
         allow_open_jaw = bool(tier_cfg.get("allow_open_jaw", False))
         depart_date = str(win["depart_date"])
         return_date = str(win["return_date"])
+        month_key = str(win.get("month_key") or depart_date[:7])
+        month_label = str(win.get("month_label") or month_key)
+        date_pairs: list[dict[str, str]] = list(
+            win.get("date_pairs")
+            or [{"depart": depart_date, "return": return_date, "label": ""}]
+        )
         days = int(win["days"])
         travel_dates = f"{depart_date} ~ {return_date}"
+        pair_hint = "｜雙切入日自動取最低價(週五去/週六去)" if len(date_pairs) > 1 else ""
 
-        print(f"\n>>> {win_name} ({travel_dates} | {tier_label} | 廉航行李: {'NT$0裸票' if days <= short_max_days else '+NT$2,600'})")
+        print(f"\n>>> {win_name} ({travel_dates} | {tier_label} | 廉航行李: {'NT$0裸票' if days <= short_max_days else '+NT$2,600'}{pair_hint})")
 
         for zone_id in win.get("zones", []):
             if zone_id not in living_zones:
@@ -1305,13 +1459,16 @@ def main() -> int:
             zone_name = zone["name"]
             zone_icon = zone.get("icon", "✈️")
             is_china = zone.get("country") == "CN"
+            zone_origins: list[str] = list(zone.get("origins") or (china_origins if is_china else [origin]))
+            zone_max_stops = int(zone.get("max_stops", china_max_stops if is_china else defaults.get("max_stops", 1)))
             radius_note = zone.get("radius_notes", {}).get(tier_key, zone.get("subtitle", ""))
 
             if is_china and dates_overlap(depart_date, return_date, blackout["start"], blackout["end"]):
                 print(f"  [跳過] {zone_name} 與中國十一連假 ({blackout['start']}~{blackout['end']}) 重疊。")
                 continue
 
-            print(f"  [{zone_icon} {zone_name}] ({radius_note})")
+            origin_badge = f"｜起點 {'+'.join(zone_origins)}｜max_stops={zone_max_stops}" if is_china else ""
+            print(f"  [{zone_icon} {zone_name}] ({radius_note}{origin_badge})")
 
             # 整理本時間窗要查詢的單點來回機場
             airports_to_query: list[dict[str, Any]] = list(zone.get("core_airports", []))
@@ -1338,6 +1495,8 @@ def main() -> int:
                         {
                             "zone_id": zone_id,
                             "zone_name": zone_name,
+                            "tier": tier_key,
+                            "month_key": month_key,
                             "window": win_name,
                             "airport": h_ap["code"],
                             "reason": msg,
@@ -1351,23 +1510,56 @@ def main() -> int:
 
             open_airports_in_zone: set[str] = set()
             zone_core_not_open_recorded = False
+            zone_had_over_budget_or_unopen = False
+            zone_visible_through_count = 0
+            zone_not_open_items: list[dict[str, Any]] = []
 
             for ap in airports_to_query:
                 code = ap["code"]
                 role = ap.get("role", "core")
                 ow_h = float(ap.get("one_way_transit_hours", 0.5))
                 ref_twd, ref_label = resolve_local_transport_ref(ap, tier_key)
-                total_attempts += 1
 
-                res = client.query(
-                    trip="round-trip",
-                    legs=[(depart_date, origin, code), (return_date, code, origin)],
-                )
-                if res.status == "NETWORK_ERROR":
-                    network_error_count += 1
+                # 大陸航線同時掃描桃園 TPE 與松山 TSA；日本航線維持 TPE
+                ap_any_open = False
+                first_unopen_pair = date_pairs[0]
+                first_unopen_url = ""
 
-                if res.status == "OPEN" and res.best_flight is not None:
+                for dep_origin in zone_origins:
+                    origin_label = "松山 TSA" if dep_origin == "TSA" else "桃園 TPE"
+                    pair_results: list[tuple[dict[str, str], FetchResult]] = []
+                    for dp in date_pairs:
+                        total_attempts += 1
+                        r_dp = client.query(
+                            trip="round-trip",
+                            legs=[(str(dp["depart"]), dep_origin, code), (str(dp["return"]), code, dep_origin)],
+                            max_stops=zone_max_stops,
+                        )
+                        if r_dp.status == "NETWORK_ERROR":
+                            network_error_count += 1
+                        pair_results.append((dp, r_dp))
+
+                    chosen_pair, res = pick_best_date_pair_result(
+                        pair_results,
+                        days=days,
+                        short_max_days=short_max_days,
+                        lcc_keywords=lcc_keywords,
+                        lcc_rt_baggage=lcc_rt_baggage,
+                    )
+                    if not first_unopen_url:
+                        first_unopen_pair = chosen_pair
+                        first_unopen_url = res.search_url
+
+                    if res.status != "OPEN" or res.best_flight is None:
+                        continue
+
+                    ap_any_open = True
                     open_airports_in_zone.add(code)
+                    use_depart = str(chosen_pair["depart"])
+                    use_return = str(chosen_pair["return"])
+                    use_travel_dates = f"{use_depart} ~ {use_return}"
+                    entry_pattern_label = str(chosen_pair.get("label", ""))
+
                     rep_opts = select_representative_options(
                         res.all_options or [res.best_flight],
                         is_china=is_china,
@@ -1400,10 +1592,13 @@ def main() -> int:
                         direction_label = ""
                         other_leg_h: float | None = None
 
-                        # 若去程轉機落於 12~28h，查詢回程單程確認【單程限定鐵律】（另一趟必須 <= 6h，雙長直接淘汰）
                         if bf.stops >= 1 and bf.layover is not None and out_lv_h >= stopover_min_h:
                             if ret_ow_options is None:
-                                ret_res = client.query(trip="one-way", legs=[(return_date, code, origin)])
+                                ret_res = client.query(
+                                    trip="one-way",
+                                    legs=[(use_return, code, dep_origin)],
+                                    max_stops=zone_max_stops,
+                                )
                                 ret_ow_options = ret_res.all_options or []
                             min_ret_h = _min_return_layover_hours(ret_ow_options, bf.airlines)
                             if min_ret_h is not None:
@@ -1418,12 +1613,14 @@ def main() -> int:
                                     layover_rejected.append(
                                         {
                                             "zone_id": zone_id,
+                                            "tier": tier_key,
+                                            "month_key": month_key,
                                             "window": win_name,
-                                            "route": f"{origin}-{code}",
+                                            "route": f"{dep_origin}-{code}",
                                             "reason": v_reason,
                                         }
                                     )
-                                    print(f"    ❌ {code} 單程鐵律淘汰：{v_reason}")
+                                    print(f"    ❌ {dep_origin}-{code} 單程鐵律淘汰：{v_reason}")
                                     continue
                                 direction_label = dir_lbl or "去程順遊"
                                 other_leg_h = min_ret_h
@@ -1446,26 +1643,31 @@ def main() -> int:
                             else build_layover_plan(layover_minutes=None)
                         )
                         role_label = {"core": "直飛核心", "peripheral": "周邊直飛", "hub": "長線樞紐"}.get(role, "直飛")
+                        orig_prefix = f"[{origin_label}出發] " if is_china else ""
                         suffix = f"・{lplan['tag']}" if (opt_idx > 0 and lplan["tag"]) else ""
                         item = {
                             "timestamp": run_timestamp,
                             "window_id": win_id,
                             "window": win_name,
+                            "month_key": month_key,
+                            "month_label": month_label,
+                            "entry_pattern_label": entry_pattern_label,
+                            "origin_airport": dep_origin,
                             "tier": tier_key,
                             "tier_label": tier_label,
                             "days": days,
                             "leave_hint": win.get("leave_hint", ""),
-                            "depart_date": depart_date,
-                            "return_date": return_date,
-                            "travel_dates": travel_dates,
+                            "depart_date": use_depart,
+                            "return_date": use_return,
+                            "travel_dates": use_travel_dates,
                             "zone_id": zone_id,
                             "zone_name": zone_name,
                             "zone_icon": zone_icon,
                             "radius_note": radius_note,
                             "proposal_type": "round_trip",
                             "airport_role": role,
-                            "proposal_title": f"{role_label}：{ap['name']} ({code}){suffix}",
-                            "route": f"{origin}-{code}",
+                            "proposal_title": f"{orig_prefix}{role_label}：{ap['name']} ({code}){suffix}",
+                            "route": f"{dep_origin}-{code}",
                             "entry_airport": code,
                             "exit_airport": code,
                             "one_way_transit_hours": ow_h,
@@ -1484,28 +1686,37 @@ def main() -> int:
                             "airfare_with_baggage_twd": airfare_total,
                             "local_transport_ref_twd": ref_twd,
                             "local_transport_ref_label": ref_label,
+                            "china_fare_tip": china_fare_tip if is_china else "",
+                            "split_ticket_refs": [],
                             "route_highlights": ap.get("note", ""),
                             "search_url": res.search_url,
                         }
                         csv_rows.append(item)
                         if visible:
                             visible_proposals.append(item)
+                            zone_visible_through_count += 1
                             badge = "🔥SWEET_SPOT" if price_tier == "SWEET_SPOT" else "✅ACCEPTABLE"
                             tag_s = f" | {lplan['tag']}" if lplan["tag"] else ""
+                            pat_s = f" [{entry_pattern_label} {use_travel_dates}]" if entry_pattern_label else ""
                             print(
-                                f"    {code} ({ap['name']}): {badge} | 純機票 NT${airfare_total:,} "
+                                f"    {dep_origin}-{code} ({ap['name']}){pat_s}: {badge} | 純機票 NT${airfare_total:,} "
                                 f"(票{bf.per_person_price_twd:,}+行{bag:,}) | 當地參考 NT${ref_twd:,} | {item['airline']}{tag_s}"
                             )
                         else:
+                            zone_had_over_budget_or_unopen = True
                             over_budget_hidden.append(item)
                             print(
-                                f"    🚫 {code} ({ap['name']}): OVER_BUDGET NT${airfare_total:,} (>= NT${hard_cap_twd:,} 已隱藏)"
+                                f"    🚫 {dep_origin}-{code} ({ap['name']}): OVER_BUDGET NT${airfare_total:,} (>= NT${hard_cap_twd:,} 已隱藏)"
                             )
 
-                        # 若為大陸航線且去程順暢 (<= 6h) 且在預算內，檢查回程是否有 12~28h「回程順遊（最推薦）」
+                        # 大陸航線去程順暢 (<= 6h) 且在預算內，檢查回程是否有 12~28h「回程順遊（最推薦）」
                         if is_china and visible and out_lv_h <= other_max_h and not emitted_return_stopover:
                             if ret_ow_options is None:
-                                ret_res = client.query(trip="one-way", legs=[(return_date, code, origin)])
+                                ret_res = client.query(
+                                    trip="one-way",
+                                    legs=[(use_return, code, dep_origin)],
+                                    max_stops=zone_max_stops,
+                                )
                                 ret_ow_options = ret_res.all_options or []
                             ret_stop_opt = _find_return_long_stopover(
                                 ret_ow_options, bf.airlines, min_h=stopover_min_h, max_h=stopover_max_h
@@ -1535,7 +1746,7 @@ def main() -> int:
                                     )
                                     ret_item = {
                                         **item,
-                                        "proposal_title": f"{role_label}：{ap['name']} ({code})・回程順遊",
+                                        "proposal_title": f"{orig_prefix}{role_label}：{ap['name']} ({code})・回程順遊",
                                         "layover_tag": ret_plan["tag"],
                                         "layover_detail": ret_plan["detail"],
                                         "layover_plan": ret_plan,
@@ -1543,24 +1754,34 @@ def main() -> int:
                                     csv_rows.append(ret_item)
                                     visible_proposals.append(ret_item)
                                     print(
-                                        f"    🌆 {code} ({ap['name']}): {ret_plan['tag']} ({ret_plan['direction_label']}) | "
+                                        f"    🌆 {dep_origin}-{code} ({ap['name']}): {ret_plan['tag']} ({ret_plan['direction_label']}) | "
                                         f"純機票 NT${airfare_total:,} | {ret_plan['detail']}"
                                     )
-                else:
+
+                if not ap_any_open:
+                    zone_had_over_budget_or_unopen = True
                     # 尚未開賣：保留第一順位核心機場顯示 NOT_OPEN_YET，方便追蹤開賣
                     if role == "core" and not zone_core_not_open_recorded:
                         zone_core_not_open_recorded = True
+                        use_depart = str(first_unopen_pair["depart"])
+                        use_return = str(first_unopen_pair["return"])
+                        use_travel_dates = f"{use_depart} ~ {use_return}"
+                        entry_pattern_label = str(first_unopen_pair.get("label", ""))
                         item = {
                             "timestamp": run_timestamp,
                             "window_id": win_id,
                             "window": win_name,
+                            "month_key": month_key,
+                            "month_label": month_label,
+                            "entry_pattern_label": entry_pattern_label,
+                            "origin_airport": origin,
                             "tier": tier_key,
                             "tier_label": tier_label,
                             "days": days,
                             "leave_hint": win.get("leave_hint", ""),
-                            "depart_date": depart_date,
-                            "return_date": return_date,
-                            "travel_dates": travel_dates,
+                            "depart_date": use_depart,
+                            "return_date": use_return,
+                            "travel_dates": use_travel_dates,
                             "zone_id": zone_id,
                             "zone_name": zone_name,
                             "zone_icon": zone_icon,
@@ -1568,7 +1789,7 @@ def main() -> int:
                             "proposal_type": "round_trip",
                             "airport_role": role,
                             "proposal_title": f"直飛核心：{ap['name']} ({code})",
-                            "route": f"{origin}-{code}",
+                            "route": f"{'+'.join(zone_origins)}-{code}",
                             "entry_airport": code,
                             "exit_airport": code,
                             "one_way_transit_hours": ow_h,
@@ -1587,12 +1808,119 @@ def main() -> int:
                             "airfare_with_baggage_twd": None,
                             "local_transport_ref_twd": ref_twd,
                             "local_transport_ref_label": ref_label,
+                            "china_fare_tip": china_fare_tip if is_china else "",
+                            "split_ticket_refs": [],
                             "route_highlights": ap.get("note", ""),
-                            "search_url": res.search_url,
+                            "search_url": first_unopen_url,
                         }
                         csv_rows.append(item)
                         visible_proposals.append(item)
-                        print(f"    ⏳ {code} ({ap['name']}): NOT_OPEN_YET (保留追蹤)")
+                        zone_not_open_items.append(item)
+                        print(f"    ⏳ {'+'.join(zone_origins)}-{code} ({ap['name']}): NOT_OPEN_YET (保留追蹤)")
+
+            # 大陸航線「分開開票參考（兩岸直飛底價）」：當遠期聯程 >2萬 或未開賣時，抓取 TPE/TSA↔PVG/SHA/SZX/TFU 直飛底價
+            if is_china and zone_had_over_budget_or_unopen:
+                split_refs = fetch_china_split_ticket_refs(
+                    client=client,
+                    gateways=china_split_gateways,
+                    depart_date=depart_date,
+                    return_date=return_date,
+                    days=days,
+                    short_max_days=short_max_days,
+                    lcc_keywords=lcc_keywords,
+                    lcc_rt_baggage=lcc_rt_baggage,
+                    hard_cap_twd=hard_cap_twd,
+                )
+                if split_refs:
+                    # 依生活圈排序優先顯示最適合的兩岸門戶（川西優先 TFU，東北優先 PVG/SHA/SZX）
+                    if zone_id == "sichuan":
+                        ordered_refs = sorted(
+                            split_refs,
+                            key=lambda x: (0 if x["destination"] == "TFU" else 1, x["airfare_with_baggage_twd"]),
+                        )
+                    else:
+                        ordered_refs = sorted(
+                            split_refs,
+                            key=lambda x: (0 if x["destination"] in {"PVG", "SHA", "SZX"} else 1, x["airfare_with_baggage_twd"]),
+                        )
+                    for no_item in zone_not_open_items:
+                        no_item["split_ticket_refs"] = ordered_refs[:3]
+
+                    # 挑選最多 2 筆（桃園 1 筆 + 松山 1 筆，或最便宜前 2 筆）建立獨立「✂️ 分開開票參考」卡片
+                    picked_split: list[dict[str, Any]] = []
+                    seen_orig: set[str] = set()
+                    for sr in ordered_refs:
+                        if sr["origin"] not in seen_orig:
+                            picked_split.append(sr)
+                            seen_orig.add(sr["origin"])
+                        if len(picked_split) >= 2:
+                            break
+                    for sr in picked_split:
+                        sp_tier = classify_airfare_tier(
+                            sr["airfare_with_baggage_twd"],
+                            sweet_spot_max_twd=sweet_spot_max,
+                            hard_cap_twd=hard_cap_twd,
+                        )
+                        if sp_tier == "OVER_BUDGET":
+                            continue
+                        orig_tag = "松山 TSA" if sr["origin"] == "TSA" else "桃園 TPE"
+                        inner_hint = (
+                            "再於出發前 30~60 天補買內陸段（上海／深圳→哈爾濱／長春 3~4 折特價艙）"
+                            if zone_id == "cn_northeast"
+                            else "直抵成都或出發前 30~60 天補買上海／深圳→成都／重慶 3~4 折內陸段"
+                        )
+                        sp_item = {
+                            "timestamp": run_timestamp,
+                            "window_id": win_id,
+                            "window": win_name,
+                            "month_key": month_key,
+                            "month_label": month_label,
+                            "entry_pattern_label": "",
+                            "origin_airport": sr["origin"],
+                            "tier": tier_key,
+                            "tier_label": tier_label,
+                            "days": days,
+                            "leave_hint": win.get("leave_hint", ""),
+                            "depart_date": depart_date,
+                            "return_date": return_date,
+                            "travel_dates": travel_dates,
+                            "zone_id": zone_id,
+                            "zone_name": zone_name,
+                            "zone_icon": zone_icon,
+                            "radius_note": radius_note,
+                            "proposal_type": "split_ticket",
+                            "airport_role": "split_gateway",
+                            "proposal_title": f"✂️ 分開開票參考：[{orig_tag}] {sr['gateway_name']}底價",
+                            "route": f"{sr['route']} (+內陸段)",
+                            "entry_airport": sr["destination"],
+                            "exit_airport": sr["destination"],
+                            "one_way_transit_hours": 0.0,
+                            "status": "OPEN",
+                            "price_tier": sp_tier,
+                            "visible_default": True,
+                            "airline": sr["airline"],
+                            "is_lcc": sr["is_lcc"],
+                            "stops": 0,
+                            "flight_duration": sr["flight_duration"],
+                            "layover_tag": "",
+                            "layover_detail": "",
+                            "layover_plan": build_layover_plan(layover_minutes=None),
+                            "flight_price_twd": sr["flight_price_twd"],
+                            "baggage_fee_twd": sr["baggage_fee_twd"],
+                            "airfare_with_baggage_twd": sr["airfare_with_baggage_twd"],
+                            "local_transport_ref_twd": 0,
+                            "local_transport_ref_label": inner_hint,
+                            "china_fare_tip": china_fare_tip,
+                            "split_ticket_refs": ordered_refs[:4],
+                            "route_highlights": f"兩岸直飛底價 {sr['route']} NT${sr['airfare_with_baggage_twd']:,}（{sr['airline']}）｜{inner_hint}",
+                            "search_url": sr["search_url"],
+                        }
+                        csv_rows.append(sp_item)
+                        visible_proposals.append(sp_item)
+                        badge = "🔥SWEET_SPOT" if sp_tier == "SWEET_SPOT" else "✅ACCEPTABLE"
+                        print(
+                            f"    ✂️ 分開開票參考 {sr['route']}: {badge} | 兩岸直飛底價 NT${sr['airfare_with_baggage_twd']:,} | {sr['airline']}"
+                        )
 
             # 5–9天中圈 & 9–14天大圈：查詢 ✨ 黃金 A進B出
             if allow_open_jaw:
@@ -1623,6 +1951,7 @@ def main() -> int:
                         lcc_rt_baggage=lcc_rt_baggage,
                         lcc_ow_baggage=lcc_ow_baggage,
                         allow_oneway_fallback=allow_ow,
+                        max_stops=zone_max_stops,
                     )
                     if st == "NETWORK_ERROR":
                         network_error_count += 1
@@ -1640,6 +1969,9 @@ def main() -> int:
                         "timestamp": run_timestamp,
                         "window_id": win_id,
                         "window": win_name,
+                        "month_key": month_key,
+                        "month_label": month_label,
+                        "entry_pattern_label": "",
                         "tier": tier_key,
                         "tier_label": tier_label,
                         "days": days,
@@ -1673,6 +2005,8 @@ def main() -> int:
                         "airfare_with_baggage_twd": airfare_total,
                         "local_transport_ref_twd": ref_twd,
                         "local_transport_ref_label": ref_label,
+                        "china_fare_tip": china_fare_tip if is_china else "",
+                        "split_ticket_refs": [],
                         "route_highlights": loop.get("route_highlights", ""),
                         "search_url": url,
                     }
@@ -1699,6 +2033,15 @@ def main() -> int:
     single_stopover_count = sum(
         1 for r in visible_proposals if (r.get("layover_plan") or {}).get("kind") == "single_stopover"
     )
+
+    month_map: dict[str, str] = {}
+    for w in windows:
+        mk = str(w.get("month_key") or str(w["depart_date"])[:7])
+        ml = str(w.get("month_label") or mk)
+        month_map.setdefault(mk, ml)
+    month_filters = [
+        {"key": k, "label": month_map[k]} for k in sorted(month_map.keys())
+    ]
 
     payload = {
         "meta": {
@@ -1740,10 +2083,13 @@ def main() -> int:
             for zid, z in sorted(living_zones.items(), key=lambda kv: kv[1]["rank"])
         ],
         "duration_tiers": tiers,
+        "month_filters": month_filters,
         "windows": [
             {
                 "id": w["id"],
                 "name": w["name"],
+                "month_key": str(w.get("month_key") or str(w["depart_date"])[:7]),
+                "month_label": str(w.get("month_label") or str(w["depart_date"])[:7]),
                 "tier": w["tier"],
                 "days": w["days"],
                 "depart_date": w["depart_date"],
@@ -1753,6 +2099,15 @@ def main() -> int:
             for w in windows
         ],
         "proposals": visible_proposals,
+        "over_budget_meta": [
+            {
+                "zone_id": r["zone_id"],
+                "tier": r["tier"],
+                "month_key": r["month_key"],
+                "proposal_type": r["proposal_type"],
+            }
+            for r in over_budget_hidden
+        ],
         "short_trip_hub_filtered": short_trip_hub_filtered,
     }
 

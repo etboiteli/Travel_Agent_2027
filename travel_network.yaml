@@ -29,11 +29,21 @@ rules:
   # 託運行李計價規則：<= 4天廉航裸票 NT$0；>= 5天廉航加 NT$2,600（單程 NT$1,300）
   lcc_roundtrip_baggage_twd: 2600
   lcc_oneway_baggage_twd: 1300
-  # 中國黃金週避開規則
+  # 中國黃金週避開規則與大陸航線強化覆蓋設定
   china_blackout:
     start: "2027-09-30"
     end: "2027-10-07"
     reason: "避開中國十一連假 (9/30~10/7) 人潮與高價"
+  china_rules:
+    origins: ["TPE", "TSA"]           # 同時掃描桃園 TPE 與松山 TSA
+    max_stops: 2                      # 大陸遠期航班放寬至最多 2 次轉機（涵蓋內蒙 HLD/HET 與雙中轉）
+    fare_tip: "💡 大陸國內段 3~4 折特價艙通常於出發前 30~60 天釋出，目前顯示為遠期聯程基準價；亦可搭配兩岸直飛底價分開購票。"
+    split_ticket_gateways:            # 遠期聯程 > NT$20,000 或未開賣時，抓取兩岸直飛底價供分開購票參考
+      - { origin: "TPE", destination: "PVG", name: "桃園↔上海浦東直飛" }
+      - { origin: "TSA", destination: "SHA", name: "松山↔上海虹橋直飛" }
+      - { origin: "TPE", destination: "SZX", name: "桃園↔深圳直飛" }
+      - { origin: "TSA", destination: "TFU", name: "松山↔成都天府直飛" }
+      - { origin: "TPE", destination: "TFU", name: "桃園↔成都天府直飛" }
   # 中轉、遠期 28h 放寬與單程順遊計畫規則
   layover:
     max_layover_minutes: 1680       # 放寬遠期轉機抓取至最長 28 小時 (1680 分鐘)，嚴格排除 >28h 滯留票
@@ -464,6 +474,8 @@ living_zones:
     name: "大陸東北／內蒙"
     subtitle: "3–5天哈爾濱單城｜5–9天哈爾濱＋長春/瀋陽雙城｜9–14天東北＋內蒙縱走"
     country: "CN"
+    origins: ["TPE", "TSA"]
+    max_stops: 2
     icon: "❄️"
     radius_notes:
       small_3_5: "哈爾濱單城輕旅行（中央大街、聖索菲亞教堂、太陽島避暑）"
@@ -558,6 +570,8 @@ living_zones:
     name: "川西／成渝"
     subtitle: "3–5天成都市區都江堰｜5–9天成都＋九寨溝高鐵｜9–14天川西大環線"
     country: "CN"
+    origins: ["TPE", "TSA"]
+    max_stops: 2
     icon: "🐼"
     radius_notes:
       small_3_5: "成都市區熊貓基地＋都江堰／青城山（3–5天輕鬆玩）"
@@ -625,28 +639,54 @@ living_zones:
         local_transport_ref_label: "成渝高鐵＋川青鐵路高鐵 約 NT$1,800 ＋ 川西四姑娘山／稻城亞丁接駁 約 NT$2,700"
         route_highlights: "重慶 (CKG) → 成都 → 四姑娘山 → 稻城亞丁 → 九寨溝彩林 → 成都 (TFU)"
 
-# 2027 彈性出發時間窗（六大生活圈全覆蓋 3–5天 / 5–9天 / 9–14天）
+# 2027 彈性出發時間窗（六大生活圈全覆蓋 3–5天 / 5–9天 / 9–14天；3–5天含春4/5月＋秋11月與週五/週六雙切入日）
 windows:
   - id: "small_apr"
     name: "小圈 A [4月春季 4天]"
+    month_key: "2027-04"
+    month_label: "2027-04 春季"
     tier: "small_3_5"
     depart_date: "2027-04-16"
     return_date: "2027-04-19"
+    date_pairs:
+      - { depart: "2027-04-16", return: "2027-04-19", label: "週五去～週一回" }
+      - { depart: "2027-04-17", return: "2027-04-20", label: "週六去～週二回" }
     days: 4
-    leave_hint: "週末+請2天（週五去、週一回；廉航 NT$0 裸票）"
+    leave_hint: "週末+請2天（自動比價週五去～週一回 vs 週六去～週二回；廉航 NT$0 裸票）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "cn_northeast", "sichuan"]
 
   - id: "small_may"
     name: "小圈 B [5月新綠 4天]"
+    month_key: "2027-05"
+    month_label: "2027-05 新綠"
     tier: "small_3_5"
     depart_date: "2027-05-14"
     return_date: "2027-05-17"
+    date_pairs:
+      - { depart: "2027-05-14", return: "2027-05-17", label: "週五去～週一回" }
+      - { depart: "2027-05-15", return: "2027-05-18", label: "週六去～週二回" }
     days: 4
-    leave_hint: "週末+請2天（週五去、週一回；廉航 NT$0 裸票）"
+    leave_hint: "週末+請2天（自動比價週五去～週一回 vs 週六去～週二回；廉航 NT$0 裸票）"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "cn_northeast", "sichuan"]
+
+  - id: "small_nov"
+    name: "小圈 C [11月秋楓 4天]"
+    month_key: "2027-11"
+    month_label: "2027-11 秋楓"
+    tier: "small_3_5"
+    depart_date: "2027-11-05"
+    return_date: "2027-11-08"
+    date_pairs:
+      - { depart: "2027-11-05", return: "2027-11-08", label: "週五去～週一回" }
+      - { depart: "2027-11-06", return: "2027-11-09", label: "週六去～週二回" }
+    days: 4
+    leave_hint: "秋季紅葉週末快閃+請2天（自動比價週五去～週一回 vs 週六去～週二回；廉航 NT$0 裸票）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "cn_northeast", "sichuan"]
 
   - id: "med_dragon"
     name: "中圈 A [端午檔期 8天]"
+    month_key: "2027-06"
+    month_label: "2027-06 端午"
     tier: "medium_5_9"
     depart_date: "2027-06-05"
     return_date: "2027-06-12"
@@ -656,6 +696,8 @@ windows:
 
   - id: "med_summer"
     name: "中圈 B [暑假檔期 8天]"
+    month_key: "2027-07"
+    month_label: "2027-07 暑假"
     tier: "medium_5_9"
     depart_date: "2027-07-17"
     return_date: "2027-07-24"
@@ -665,6 +707,8 @@ windows:
 
   - id: "med_nov"
     name: "中圈 C [11月秋楓短假 6天]"
+    month_key: "2027-11"
+    month_label: "2027-11 秋楓"
     tier: "medium_5_9"
     depart_date: "2027-11-06"
     return_date: "2027-11-11"
@@ -674,6 +718,8 @@ windows:
 
   - id: "large_midautumn"
     name: "大圈 A [中秋/教師節 9天]"
+    month_key: "2027-09"
+    month_label: "2027-09 中秋"
     tier: "large_9_14"
     depart_date: "2027-09-18"
     return_date: "2027-09-26"
@@ -683,6 +729,8 @@ windows:
 
   - id: "large_oct"
     name: "大圈 B [雙十/光復秋楓 10天]"
+    month_key: "2027-10"
+    month_label: "2027-10 雙十"
     tier: "large_9_14"
     depart_date: "2027-10-16"
     return_date: "2027-10-25"
