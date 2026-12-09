@@ -1,9 +1,9 @@
-name: 2027 Flight Price Check & Zero-Token Audit (Every 8 Hours)
+name: 2027 Flight Price Check & Zero-Token Audit (CST 09:05 / 16:00 / 00:00)
 
 on:
   schedule:
-    # 每 8 小時自動執行一次 (UTC 00:00 / 08:00 / 16:00 = 台灣時間 CST 08:00 / 16:00 / 00:00)
-    - cron: '0 */8 * * *'
+    - cron: '5 1 * * *'    # 台灣時間 09:05
+    - cron: '0 8,16 * * *' # 台灣時間 16:00、00:00
   workflow_dispatch:
 
 permissions:
@@ -56,12 +56,13 @@ jobs:
             git push
           fi
 
-      - name: Send email digest via GitHub Issue (08:00 CST daily or <NT$13,000 new flash deal only)
+      - name: Send email digest via GitHub Issue (09:05 CST / UTC 01:xx, manual, <NT$13,000 flash deal, or YGJ/CTS promo)
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
             const now = new Date();
+            const utcHour = now.getUTCHours();
             const cstHour = Number(
               new Intl.DateTimeFormat('en-US', {
                 timeZone: 'Asia/Taipei',
@@ -70,43 +71,78 @@ jobs:
               }).format(now)
             );
             const isManual = context.eventName === 'workflow_dispatch';
-            // 涵蓋 08:00 CST 班次（容忍 GitHub Actions 排程延遲與抓價耗時至 09:xx）
-            const isMorningRun = cstHour === 8 || cstHour === 9;
+            // 台灣時間 09:05 班次（UTC hour == 1，並容忍 GitHub Actions 排程延遲至 CST 10:xx）
+            const isMorningRun = utcHour === 1 || cstHour === 9 || cstHour === 10;
 
+            let proposalsCount = 0;
             let newFlashDeals = [];
+            let promoAirportDeals = [];
             let healthText = '';
             if (fs.existsSync('dashboard_data.json')) {
               const data = JSON.parse(fs.readFileSync('dashboard_data.json', 'utf8'));
+              proposalsCount = Array.isArray(data.proposals) ? data.proposals.length : 0;
               newFlashDeals = Array.isArray(data.new_flash_deals) ? data.new_flash_deals : [];
+              promoAirportDeals = Array.isArray(data.promo_airport_deals) ? data.promo_airport_deals : [];
               healthText = (data.audit_health && data.audit_health.summary_text) || '';
             }
             const hasFlashDeal = newFlashDeals.length > 0;
+            const hasPromoAirportDeal = promoAirportDeals.length > 0;
 
-            if (!isMorningRun && !isManual && !hasFlashDeal) {
+            if (!isMorningRun && !isManual && !hasFlashDeal && !hasPromoAirportDeal) {
               console.log(
-                `[防吵機制] 目前台灣時間 ${cstHour}:xx 非 08:00 班次，且未偵測到全新 <NT$13,000 破盤甜蜜價；已安靜更新網頁儀表板，不寄發通知信。`
+                `[防吵機制] 目前 UTC ${utcHour}:xx / 台灣時間 ${cstHour}:xx 非 09:05 班次，且未偵測到全新 <NT$13,000 破盤甜蜜價或米子 YGJ / 新千歲 CTS 促銷價；已安靜更新網頁儀表板（有效卡片 ${proposalsCount} 筆），不寄發通知信。`
               );
               return;
             }
 
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const dashboardUrl = `https://${owner}.github.io/${repo}/`;
             const digest = fs.existsSync('daily_digest.md')
               ? fs.readFileSync('daily_digest.md', 'utf8')
               : '機票巡檢已完成，請開啟儀表板查看最新票價。';
             const today = now.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
-            const title =
-              !isMorningRun && !isManual && hasFlashDeal
-                ? `🚨 2027 破盤甜蜜價警報 (<1.3萬｜共 ${newFlashDeals.length} 筆｜${today})`
-                : `✈️ 2027 機票每日實價快報 (${today})`;
 
+            const reasons = [];
+            if (isManual) reasons.push('手動觸發 workflow_dispatch');
+            if (isMorningRun) reasons.push(`台灣時間 09:05 每日班次 (UTC=${utcHour} / CST=${cstHour})`);
+            if (hasFlashDeal) reasons.push(`<NT$13,000 破盤甜蜜價 ${newFlashDeals.length} 筆`);
+            if (hasPromoAirportDeal) reasons.push(`YGJ/CTS 促銷價 ${promoAirportDeals.length} 筆`);
+
+            let title = `✈️ 2027 機票每日實價快報 (${today})`;
+            if (!isMorningRun && !isManual) {
+              const tags = [];
+              if (hasFlashDeal) tags.push(`<1.3萬破盤 ${newFlashDeals.length} 筆`);
+              if (hasPromoAirportDeal) tags.push(`YGJ/CTS促銷 ${promoAirportDeals.length} 筆`);
+              title = `🚨 2027 即時特價警報 (${tags.join('｜')}｜${today})`;
+            }
+
+            // 1. 建立 Issue 並明確指派倉庫擁有者 (assignees: [owner]) 以觸發 GitHub 指派寄信通知
             const issue = await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               title,
-              body: `${healthText ? `> **自動對帳狀態**：${healthText}\n\n` : ''}${digest}\n\n---\n🔗 **互動看盤網址**：https://${context.repo.owner}.github.io/${context.repo.repo}/`
+              assignees: [owner],
+              body: `👋 @${owner} 最新 2027 機票實價追蹤快報已更新（有效可購方案共 **${proposalsCount}** 筆）。\n\n${healthText ? `> **自動對帳狀態**：${healthText}\n\n` : ''}${digest}\n\n---\n🔗 **互動看盤網址**：${dashboardUrl}`
             });
+
+            // 2. 補發留言 (@mention 倉庫擁有者) 雙重確保 GitHub 寄送通知信至註冊 Gmail
+            const comment = await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issue.data.number,
+              body: `🔔 @${owner} 已完成本次機票實價更新並指派給您查閱。\n- **觸發原因**：${reasons.join(' ＋ ')}\n- **有效可購卡片**：${proposalsCount} 筆\n- **即時互動看盤**：${dashboardUrl}`
+            });
+
+            // 3. 關閉 Issue 保持 Issue 列表整潔
             await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               issue_number: issue.data.number,
               state: 'closed'
             });
+
+            console.log(
+              `[寄信通知確認] 已成功建立 Issue #${issue.data.number} (${issue.data.html_url})，` +
+              `指派給 @${owner} 並新增留言 #${comment.data.id}（觸發原因：${reasons.join(' / ')}；有效卡片 ${proposalsCount} 筆）。`
+            );
