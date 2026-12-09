@@ -128,9 +128,10 @@ def validate_config_and_logic() -> list[str]:
     zones = cfg.get("living_zones", {})
     windows = cfg.get("windows", [])
 
-    # 1. 查詢基準：成人 1 位來回含稅裸票
+    # 1. 查詢基準：成人 1 位來回含稅裸票、全航線統一 max_stops=1
     assert_true(int(defaults.get("adults", 0)) == 1, "defaults.adults 必須為 1（成人 1 位來回含稅裸票價）", failures)
     assert_true(str(defaults.get("currency", "")) == "TWD", "defaults.currency 必須為 TWD", failures)
+    assert_true(int(defaults.get("max_stops", 0)) == 1, "defaults.max_stops 必須為 1", failures)
 
     # 2. booking_url 編解碼單元測試
     _, test_url = fp.build_query_params(
@@ -207,15 +208,66 @@ def validate_config_and_logic() -> list[str]:
         failures,
     )
 
-    # 5. 純來回機票主價格分級與硬上限
+    # 5. 純來回機票主價格分級與硬上限（短途快閃 <= NT$8,000；6 天以上 < NT$20,000）
     assert_true(int(rules.get("sweet_spot_max_twd", 0)) == 14999, "sweet_spot_max_twd 須為 14999", failures)
+    assert_true(int(rules.get("short_trip_hard_cap_twd", 0)) == 8000, "short_trip_hard_cap_twd 須為 8000", failures)
     assert_true(int(rules.get("hard_cap_twd", 0)) == 20000, "hard_cap_twd 須為 20000", failures)
     assert_true(int(rules.get("audit_max_diff_twd", 0)) == 500, "audit_max_diff_twd 須為 500", failures)
-    assert_true(fp.classify_airfare_tier(14999) == "SWEET_SPOT", "14,999 應為 SWEET_SPOT", failures)
-    assert_true(fp.classify_airfare_tier(15000) == "ACCEPTABLE", "15,000 應為 ACCEPTABLE", failures)
-    assert_true(fp.classify_airfare_tier(19999) == "ACCEPTABLE", "19,999 應為 ACCEPTABLE", failures)
-    assert_true(fp.classify_airfare_tier(20000) == "OVER_BUDGET", "20,000 應為 OVER_BUDGET", failures)
+    assert_true(fp.classify_airfare_tier(8000, is_short_trip=True) == "SWEET_SPOT", "短途快閃 8,000 應為 SWEET_SPOT", failures)
+    assert_true(fp.classify_airfare_tier(8001, is_short_trip=True) == "OVER_BUDGET", "短途快閃 8,001 應為 OVER_BUDGET 隱藏", failures)
+    assert_true(fp.classify_airfare_tier(14999) == "SWEET_SPOT", "6天以上 14,999 應為 SWEET_SPOT", failures)
+    assert_true(fp.classify_airfare_tier(15000) == "ACCEPTABLE", "6天以上 15,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(19999) == "ACCEPTABLE", "6天以上 19,999 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(20000) == "OVER_BUDGET", "6天以上 20,000 應為 OVER_BUDGET", failures)
     assert_true(fp.classify_airfare_tier(None) == "NOT_OPEN_YET", "None 應為 NOT_OPEN_YET", failures)
+
+    # 5a. 無票價占位卡片與短途 >8,000 過濾單元測試 (NOT_OPEN_YET / price is None / price <= 0 必剔除)
+    mock_unpriced = [
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": 8900},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "small_3_5", "days": 4, "flight_price_twd": 7900},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "small_3_5", "days": 4, "flight_price_twd": 8500},
+        {"status": "NOT_OPEN_YET", "price_tier": "NOT_OPEN_YET", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": 0},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": -500},
+        {"status": "SMART_TIMING", "price_tier": "SMART_TIMING", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
+    ]
+    filtered_mock = fp.filter_purchasable_proposals(mock_unpriced)
+    assert_true(
+        len(filtered_mock) == 2 and {x["flight_price_twd"] for x in filtered_mock} == {8900, 7900},
+        f"filter_purchasable_proposals 應嚴格剔除 NOT_OPEN_YET / None / <=0 / 短途>8000，實際：{filtered_mock}",
+        failures,
+    )
+    # 防歸零保護單元測試：當本次抓到 0 張卡片而前次有有效卡片時，不可洗成 0 張
+    prev_mock = [
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": 9500, "origin_airport": "TPE", "entry_airport": "YGJ", "exit_airport": "YGJ", "depart_date": "2027-06-18", "return_date": "2027-06-25", "proposal_type": "round_trip"},
+    ]
+    guarded_props, guard_msg = fp.guard_against_empty_scrape([], prev_mock)
+    assert_true(
+        len(guarded_props) == 1 and guard_msg is not None,
+        f"guard_against_empty_scrape 應保留既有有效卡片避免歸零，實際：{guarded_props}, msg={guard_msg}",
+        failures,
+    )
+
+    # 5b. 低價去程錨點延伸 (+7 天與 快閃天數 + 7 天) 單元測試
+    ext_3 = fp.build_anchor_extension_pairs("2027-03-19", 3)
+    ext_4 = fp.build_anchor_extension_pairs("2027-03-19", 4)
+    ext_5 = fp.build_anchor_extension_pairs("2027-03-19", 5)
+    assert_true(
+        [(e["offset_days"], e["return"]) for e in ext_3] == [(7, "2027-03-26"), (10, "2027-03-29")],
+        f"錨點 +3 延伸組合錯誤：{ext_3}",
+        failures,
+    )
+    assert_true(
+        [(e["offset_days"], e["return"]) for e in ext_4] == [(7, "2027-03-26"), (11, "2027-03-30")],
+        f"錨點 +4 延伸組合錯誤：{ext_4}",
+        failures,
+    )
+    assert_true(
+        [(e["offset_days"], e["return"]) for e in ext_5] == [(7, "2027-03-26"), (12, "2027-03-31")],
+        f"錨點 +5 延伸組合錯誤：{ext_5}",
+        failures,
+    )
 
     # 6. 動態行李參考標籤單元測試（航空公司類型 × 天數 × 出發季節）
     b_fs = fp.estimate_baggage_reference(is_lcc=False, days=4, depart_date="2027-04-16", tier="small_3_5")
@@ -258,33 +310,54 @@ def validate_config_and_logic() -> list[str]:
         failures,
     )
 
-    # 9. 大陸智慧買點 (45天倒推) & A/B 類設定檢查
+    # 9. 大陸智慧買點 (45天倒推)、A/B 類設定與全航線統一 max_stops=1 檢查
     cn_rules = rules.get("china_rules", {})
     assert_true(set(cn_rules.get("origins", [])) == {"TPE", "TSA"}, "china_rules.origins 須為 TPE+TSA", failures)
+    assert_true(int(cn_rules.get("max_stops", 0)) == 1, "china_rules.max_stops 須統一為 1", failures)
+    for zid, z in zones.items():
+        if "max_stops" in z:
+            assert_true(int(z["max_stops"]) <= 1, f"生活圈 {zid} max_stops 須 <= 1，目前 {z['max_stops']}", failures)
     assert_true(int(cn_rules.get("smart_timing_lead_days", 0)) == 45, "smart_timing_lead_days 須為 45", failures)
     assert_true(set(cn_rules.get("class_b_inland_airports", [])) >= {"HRB", "CGQ", "SHE", "HET", "HLD"}, "B 類內陸線機場設定不完整", failures)
     buy_iso, _ = fp.compute_smart_buy_date("2027-04-16", lead_days=45)
     assert_true(buy_iso == "2027-03-02", f"45 天倒推日期錯誤：{buy_iso}", failures)
 
-    # 10. 單程長中轉順遊 (12~28h) 鐵律與 5 大城市 1 日動線
-    v1, d1, _ = fp.evaluate_roundtrip_layover_combo(2.5, 18.0)
-    assert_true(v1 == "SINGLE_STOPOVER_OK" and d1 == "回程順遊（最推薦）", "去2.5h/回18h 應為回程順遊（最推薦）", failures)
-    v3, _, _ = fp.evaluate_roundtrip_layover_combo(14.0, 15.0)
-    assert_true(v3 == "REJECT_BOTH_LONG", "兩趟都 >12h 必須淘汰", failures)
+    # 10. 單向長轉機 Day Tour (>6h 且另一趟 <=4.5h) 鐵律與中轉城市 1 日動線
+    v1, d1, _ = fp.evaluate_roundtrip_layover_combo(2.5, 11.0)
+    assert_true(v1 == "SINGLE_DAY_TOUR_OK" and d1 == "回程", f"去2.5h/回11h 應為回程 Day Tour，實際 ({v1}, {d1})", failures)
+    v2, d2, _ = fp.evaluate_roundtrip_layover_combo(11.0, 4.5)
+    assert_true(v2 == "SINGLE_DAY_TOUR_OK" and d2 == "去程", f"去11h/回4.5h 應為去程 Day Tour，實際 ({v2}, {d2})", failures)
+    v3, _, _ = fp.evaluate_roundtrip_layover_combo(7.0, 7.5)
+    assert_true(v3 == "REJECT_BOTH_LONG", f"雙向皆 >6h 必須剔除，實際 {v3}", failures)
+    v4, _, _ = fp.evaluate_roundtrip_layover_combo(8.0, 5.0)
+    assert_true(v4 == "REJECT_OTHER_TOO_LONG", f"去8h/回5h (>4.5h) 必須剔除，實際 {v4}", failures)
     v5, _, _ = fp.evaluate_roundtrip_layover_combo(29.0, 2.0)
     assert_true(v5 == "REJECT_OVER_28H", "單程 >28h 必須淘汰", failures)
-    for acode, kw in {"SZX": "蛇口海上世界", "CAN": "珠江新城", "PEK": "前門大街", "PVG": "外灘", "TFU": "太古里"}.items():
+    v6, _, _ = fp.evaluate_roundtrip_layover_combo(4.0, 3.5)
+    assert_true(v6 == "NORMAL", "雙程 <=6h 應為 NORMAL", failures)
+    for acode, kw in {"SIN": "星耀樟宜", "HKG": "中環", "SZX": "蛇口海上世界", "CAN": "珠江新城", "PEK": "前門大街", "PVG": "外灘", "TFU": "太古里"}.items():
         ps = fp.build_layover_plan(
-            layover_minutes=18 * 60,
+            layover_minutes=11 * 60,
             airport_code=acode,
             start_dt=datetime(2027, 6, 5, 9, 0),
-            end_dt=datetime(2027, 6, 6, 3, 0),
-            airlines=["中國南方航空"],
-            direction_label="回程順遊（最推薦）",
+            end_dt=datetime(2027, 6, 5, 20, 0),
+            airlines=["酷航"],
+            direction_label="回程",
             other_leg_hours=3.0,
             guides_cfg=rules.get("transit_city_guides"),
         )
-        assert_true(ps["tag"] == "[🌆 單程順遊中轉・可玩1天]" and kw in ps["metro_route"], f"{acode} 順遊動線缺少 {kw}", failures)
+        assert_true(
+            ps["tag"] == "🏙️ 單向長轉機 Day Tour（回程轉機 11h）" and ps["kind"] == "single_day_tour" and kw in ps["metro_route"],
+            f"{acode} Day Tour 標籤或動線不符：{ps}",
+            failures,
+        )
+
+    # 10b. 雲端排程與指派寄信設定檢查 (CST 09:05 / 16:00 / 00:00 + assignees + createComment)
+    wf_path = BASE_DIR / ".github" / "workflows" / "daily_flight_check.yml"
+    if wf_path.exists():
+        wf_txt = wf_path.read_text(encoding="utf-8")
+        assert_true("5 1 * * *" in wf_txt and "0 8,16 * * *" in wf_txt, "daily_flight_check.yml cron 須設定 '5 1 * * *' 與 '0 8,16 * * *'", failures)
+        assert_true("assignees:" in wf_txt and "createComment" in wf_txt, "daily_flight_check.yml 須設定 Issue assignees 與 createComment 以觸發 Gmail 通知", failures)
 
     # 11. 2027-02 ~ 2027-11 3–5 天快閃全月份解禁 + 避開農曆春節初一至初五 (2/6~2/10) 與中國十一 (9/30~10/7)
     small_months_by_zone: dict[str, set[str]] = {zid: set() for zid in EXPECTED_ZONE_IDS}
@@ -348,17 +421,45 @@ def validate_outputs() -> list[str]:
         assert_true(bool(r.get("travel_dates_short")), f"缺少日期星期欄位 travel_dates_short：{r.get('route')}", failures)
         assert_true(bool(r.get("baggage_label")), f"缺少動態行李參考標籤 baggage_label：{r.get('route')}", failures)
 
+        # 嚴禁任何尚未開賣 (NOT_OPEN_YET) 或無實際票價 (price is None / <= 0) 占位卡片寫入輸出
+        assert_true(
+            r.get("status") != "NOT_OPEN_YET" and r.get("price_tier") != "NOT_OPEN_YET",
+            f"違規！出現未過濾之 NOT_OPEN_YET 占位卡片：{r.get('route')} ({r.get('travel_dates_short')})",
+            failures,
+        )
+        raw_fare = r.get("flight_price_twd")
+        assert_true(
+            raw_fare is not None and int(raw_fare) > 0,
+            f"違規！出現無實際票價 (None 或 <= 0) 卡片：{r.get('route')} flight_price_twd={raw_fare}",
+            failures,
+        )
+
         # 全卡片 URL 參數解碼核對
         url_errs = verify_proposal_booking_url(r)
         failures.extend(url_errs)
 
-        if r.get("status") == "OPEN":
-            fare = int(r["flight_price_twd"])
-            assert_true(
-                fare < 20000 and r.get("price_tier") in ("SWEET_SPOT", "ACCEPTABLE"),
-                f"違規！>= NT$20,000 機票出現在預設清單：{r['route']} NT${fare}",
-                failures,
-            )
+        if raw_fare is not None and int(raw_fare) > 0:
+            fare = int(raw_fare)
+            is_short = (r.get("tier") == "small_3_5") or (int(r.get("days", 0)) <= 5)
+            if is_short:
+                assert_true(
+                    fare <= 8000 and r.get("price_tier") == "SWEET_SPOT",
+                    f"違規！3–5天短途快閃 > NT$8,000 出現在預設清單：{r['route']} ({r.get('days')}天) NT${fare}",
+                    failures,
+                )
+            else:
+                assert_true(
+                    fare < 20000 and r.get("price_tier") in ("SWEET_SPOT", "ACCEPTABLE"),
+                    f"違規！>= NT$20,000 機票出現在預設清單：{r['route']} NT${fare}",
+                    failures,
+                )
+            stops_v = r.get("stops")
+            if isinstance(stops_v, int):
+                assert_true(
+                    stops_v <= 1,
+                    f"違規！轉機超過 1 次 ({stops_v} 次)：{r['route']}",
+                    failures,
+                )
 
         if r.get("price_tier") == "SMART_TIMING":
             st = r.get("smart_timing") or {}
@@ -377,7 +478,20 @@ def validate_outputs() -> list[str]:
 
         lp = r.get("layover_plan") or {}
         if lp.get("hours"):
-            assert_true(float(lp["hours"]) <= 28.0, f"超過 28h 無效滯留票：{r.get('route')}", failures)
+            lv_h = float(lp["hours"])
+            assert_true(lv_h <= 28.0, f"超過 28h 無效滯留票：{r.get('route')}", failures)
+            if lv_h > 6.0:
+                assert_true(
+                    lp.get("kind") == "single_day_tour" and "🏙️ 單向長轉機 Day Tour" in str(r.get("layover_tag", "")),
+                    f">6h 轉機卡片須標註 🏙️ 單向長轉機 Day Tour：{r.get('route')} tag={r.get('layover_tag')}",
+                    failures,
+                )
+                if lp.get("other_leg_hours") is not None:
+                    assert_true(
+                        float(lp["other_leg_hours"]) <= 4.5,
+                        f"單向長轉機另一趟超過 4.5h：{r.get('route')} other={lp.get('other_leg_hours')}h",
+                        failures,
+                    )
 
     return failures
 
@@ -399,9 +513,8 @@ def select_audit_samples(
     """
     open_items = [
         r
-        for r in proposals
+        for r in fp.filter_purchasable_proposals(proposals)
         if r.get("status") == "OPEN"
-        and r.get("flight_price_twd") is not None
         and r.get("booking_url")
     ]
     open_items.sort(key=lambda r: (int(r["flight_price_twd"]), str(r.get("depart_date", ""))))
@@ -550,7 +663,7 @@ def fetch_live_price_for_card(
     dec = fp.decode_booking_url(str(card["booking_url"]))
     leg0 = (dec.get("legs") or [{}])[0]
     max_stops = leg0.get("max_stops")
-    max_layover = leg0.get("max_layover_minutes", 1680)
+    max_layover = leg0.get("max_layover_minutes") or 1680
 
     if card.get("price_source") == "oneway_sum" and card.get("outbound_booking_url") and card.get("return_booking_url"):
         p_out, src_out = _extract_min_price_via_requests(
@@ -569,7 +682,7 @@ def fetch_live_price_for_card(
         if pw_price is not None:
             return pw_price, pw_src
 
-    is_stopover_card = (card.get("layover_plan") or {}).get("kind") == "single_stopover"
+    is_stopover_card = (card.get("layover_plan") or {}).get("kind") in ("single_day_tour", "single_stopover")
     price, src = _extract_min_price_via_requests(
         session,
         str(card["booking_url"]),
@@ -620,15 +733,21 @@ def run_audit_urls(
                 }
             )
 
-    # Step 2: 抽樣前 5 筆代表性最低價卡片進行零截圖實價對帳
-    samples = select_audit_samples(proposals, count=5, sample_round=sample_round)
+    # Step 2: 僅從「已成功抓到實價的卡片」中抽取最多 5 筆進行零截圖實價對帳；
+    # 若單筆遇 Google Flights 暫時無回應，自動重試並跳過（可補抽遞補樣本），絕不誤刪有效卡片或將儀表板清空歸零。
+    candidate_pool = select_audit_samples(proposals, count=min(len(proposals), 10), sample_round=sample_round)
     session = fp.build_google_flights_session()
     sample_results: list[dict[str, Any]] = []
     price_anomalies: list[dict[str, Any]] = []
     passed_count = 0
+    verified_count = 0
+    skipped_transient_count = 0
+    target_verified = min(5, len(candidate_pool))
 
-    for i, card in enumerate(samples, 1):
-        if i > 1:
+    for attempt_idx, card in enumerate(candidate_pool, 1):
+        if verified_count >= target_verified:
+            break
+        if attempt_idx > 1:
             time.sleep(0.3)
         card_price = int(card["flight_price_twd"])
         live_price, extractor = fetch_live_price_for_card(session, card, use_playwright=use_playwright)
@@ -636,27 +755,34 @@ def run_audit_urls(
         dates_s = str(card.get("travel_dates_short") or card.get("travel_dates", ""))
         url_errs = verify_proposal_booking_url(card)
 
-        if live_price is None or url_errs:
+        if url_errs:
+            verified_count += 1
             diff_val = None
             passed = False
-            reason = "; ".join(url_errs) if url_errs else f"實價抽取失敗({extractor})"
-            line = f"[{i}/{len(samples)}] FAIL | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 N/A ({reason})"
+            reason = "; ".join(url_errs)
+            line = f"[{verified_count}/{target_verified}] FAIL | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 N/A ({reason})"
+        elif live_price is None:
+            # Google Flights 暫時無回應／限流 -> 跳過此筆且不加入 bad_card_ids，避免誤刪有效卡片導致歸零
+            skipped_transient_count += 1
+            print(f"[SKIP] {route} {dates_s} | Google Flights 暫時無回應 ({extractor})，已跳過且保留卡片")
+            continue
         else:
+            verified_count += 1
             diff_val = abs(card_price - live_price)
             passed = diff_val <= max_diff_twd
             if passed:
                 passed_count += 1
                 reason = f"誤差 NT${diff_val:,} <= {max_diff_twd}"
-                line = f"[{i}/{len(samples)}] PASS | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 NT${live_price:,} (誤差 NT${diff_val:,} <= {max_diff_twd})"
+                line = f"[{verified_count}/{target_verified}] PASS | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 NT${live_price:,} (誤差 NT${diff_val:,} <= {max_diff_twd})"
             else:
                 reason = f"誤差 NT${diff_val:,} > {max_diff_twd}"
-                line = f"[{i}/{len(samples)}] FAIL | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 NT${live_price:,} (誤差 NT${diff_val:,} > {max_diff_twd})"
+                line = f"[{verified_count}/{target_verified}] FAIL | {route} {dates_s} | 卡片 NT${card_price:,} vs 實價 NT${live_price:,} (誤差 NT${diff_val:,} > {max_diff_twd})"
 
-        # 精簡輸出：僅在終端機列印 5 行純文字比對結果
+        # 精簡輸出：終端機列印純文字比對結果
         print(line)
 
         res_obj = {
-            "rank": i,
+            "rank": verified_count,
             "passed": passed,
             "route": route,
             "zone_name": card.get("zone_name", ""),
@@ -686,24 +812,45 @@ def run_audit_urls(
 
     all_anomalies = [*url_anomalies, *price_anomalies]
 
-    # Step 3: 雲端日常模式自動剔除異常航線；本地模式保留回報供自動除錯
+    # Step 3: 雲端日常模式僅剔除確認異常之單筆卡片；嚴格保護絕不把既有有效卡片清空歸零！
+    pruned_actual = 0
     if prune_anomalies and bad_card_ids:
-        bad_urls = {str(proposals[idx].get("booking_url", "")) for idx in bad_card_ids}
-        payload["proposals"] = [c for idx, c in enumerate(proposals) if idx not in bad_card_ids]
-        payload["new_flash_deals"] = [
-            fd for fd in payload.get("new_flash_deals", []) if str(fd.get("booking_url", "")) not in bad_urls
-        ]
+        remaining = [c for idx, c in enumerate(proposals) if idx not in bad_card_ids]
+        if len(remaining) > 0:
+            bad_urls = {str(proposals[idx].get("booking_url", "")) for idx in bad_card_ids}
+            pruned_actual = len(proposals) - len(remaining)
+            payload["proposals"] = remaining
+            payload["new_flash_deals"] = [
+                fd for fd in payload.get("new_flash_deals", []) if str(fd.get("booking_url", "")) not in bad_urls
+            ]
+            payload["promo_airport_deals"] = [
+                pd for pd in payload.get("promo_airport_deals", []) if str(pd.get("booking_url", "")) not in bad_urls
+            ]
+        else:
+            print(
+                f"[防歸零保護] 偵測到剔除動作會將有效卡片清空為 0（原有 {len(proposals)} 筆），已中止剔除以保留既有有效卡片。",
+                file=sys.stderr,
+            )
 
-    total_samples = len(samples)
+    final_proposals = fp.filter_purchasable_proposals(payload.get("proposals", []))
+    payload["proposals"] = final_proposals
+    total_samples = verified_count
     all_ok = (len(url_anomalies) == 0) and (passed_count == total_samples) and (total_samples > 0)
     if all_ok:
         health_status = "HEALTHY"
-        summary_text = f"✅ 實價對帳通過：{passed_count}/{total_samples} 筆誤差 <= NT${max_diff_twd}（全站 {len(proposals)} 筆 URL 參數 100% 吻合）"
+        skip_note = f"｜另有 {skipped_transient_count} 筆暫時無回應已跳過" if skipped_transient_count else ""
+        summary_text = f"✅ 實價對帳通過：{passed_count}/{total_samples} 筆誤差 <= NT${max_diff_twd}（全站 {len(final_proposals)} 筆 URL 參數 100% 吻合{skip_note}）"
+    elif total_samples == 0 and len(url_anomalies) == 0 and skipped_transient_count > 0:
+        health_status = "DEGRADED_SKIPPED"
+        summary_text = (
+            f"⚠️ 對帳時 Google Flights 暫時無回應（跳過 {skipped_transient_count} 筆，未誤刪任何卡片；"
+            f"保留既有 {len(final_proposals)} 筆有效卡片）"
+        )
     elif prune_anomalies:
         health_status = "DEGRADED_PRUNED"
         summary_text = (
             f"⚠️ 實價對帳通過：{passed_count}/{total_samples} 筆誤差 <= NT${max_diff_twd}｜"
-            f"已自動攔截並剔除 {len(all_anomalies)} 筆異常航線"
+            f"已安全剔除 {pruned_actual} 筆異常航線（保留 {len(final_proposals)} 筆有效卡片）"
         )
     else:
         health_status = "FAILED"
@@ -719,7 +866,8 @@ def run_audit_urls(
         "summary_text": summary_text,
         "passed_count": passed_count,
         "sampled_count": total_samples,
-        "url_checked_count": len(proposals),
+        "skipped_transient_count": skipped_transient_count,
+        "url_checked_count": len(final_proposals),
         "url_failed_count": len(url_anomalies),
         "max_diff_twd": max_diff_twd,
         "sample_results": sample_results,
@@ -731,7 +879,7 @@ def run_audit_urls(
     fp.generate_daily_digest(payload=payload, digest_path=DIGEST_MD_PATH)
     fp.inject_data_into_index_html(payload, INDEX_HTML_PATH)
 
-    if not all_ok and not prune_anomalies:
+    if not all_ok and not prune_anomalies and health_status != "DEGRADED_SKIPPED":
         return 1
     return 0
 

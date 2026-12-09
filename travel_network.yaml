@@ -2,12 +2,14 @@
 # 唯一規則基準詳見 SPEC.md：
 # - 主價格統一為「成人 1 位、來回含稅裸票價 (TWD)」，嚴禁把單程票價誤當來回票價。
 # - 純來回機票主價格分級（不含行李費與當地交通費）：
-#   < 15,000 = SWEET_SPOT (🔥 甜蜜價 <1.5萬，優先置頂；<13,000 破盤價觸發快報通知)
+#   短途快閃 (3–5天): <= 8,000 = SWEET_SPOT；> 8,000 一律過濾隱藏 (short_trip_hard_cap_twd: 8000)
+#   中長程 (6天以上): < 15,000 = SWEET_SPOT (🔥 甜蜜價 <1.5萬；<13,000 或 YGJ/CTS 促銷價觸發快報通知)
 #   15,000 ~ 19,999 = ACCEPTABLE
-#   >= 20,000 = OVER_BUDGET (預設畫面隱藏；大陸 B 類兩段式內陸線改顯示 SMART_TIMING 智慧買點卡片)
+#   >= 20,000 = OVER_BUDGET (預設畫面隱藏；6天以上大陸 B 類兩段式內陸線改顯示 SMART_TIMING 智慧買點卡片)
 #   NOT_OPEN_YET = 保留顯示方便追蹤開賣
 # - 行李費與當地交通費皆獨立列為「動態參考標籤」（不卡死主票價、不計入 NT$20,000 硬上限）。
-# - 全年掃描 2027-02 ~ 2027-11（避開農曆春節初一至初五 02/06~02/10 與中國十一 09/30~10/07），3–5天快閃全月份解禁。
+# - 全年掃描 2027-02 ~ 2027-11（避開農曆春節初一至初五 02/06~02/10 與中國十一 09/30~10/07），
+#   3–5天快閃全月份解禁並搭配「低價去程錨點延伸 (+7天 / 快閃+7天)」，全航線統一 max_stops: 1 ＋ 單向長轉機 Day Tour 規則。
 
 defaults:
   origin: TPE
@@ -24,11 +26,25 @@ defaults:
 
 rules:
   # 純來回機票主價格分級與硬上限（不含行李與當地交通）
-  sweet_spot_max_twd: 14999       # < 15,000 -> SWEET_SPOT
-  flash_deal_alert_twd: 13000     # < 13,000 -> 全新破盤甜蜜價（非 08:00 班次亦觸發快報通知）
-  hard_cap_twd: 20000             # >= 20,000 -> OVER_BUDGET（預設隱藏；大陸 B 類改智慧買點卡片）
+  sweet_spot_max_twd: 14999       # 6天以上 < 15,000 -> SWEET_SPOT
+  flash_deal_alert_twd: 13000     # < 13,000 -> 全新破盤甜蜜價（非 09:05 班次亦觸發快報通知）
+  short_trip_hard_cap_twd: 8000   # 短途快閃 (3–5天) 硬上限：> NT$8,000 一律過濾隱藏
+  hard_cap_twd: 20000             # 6天以上中長程 >= 20,000 -> OVER_BUDGET（預設隱藏；大陸 B 類改智慧買點卡片）
   audit_max_diff_twd: 500         # --audit-urls 單筆實價誤差容許上限 (NT$500)
   tsa_convenience_premium_twd: 1000  # 松山只貴 NT$1,000 以內自動附註「松山出發實際更划算」
+
+  # 特定機場促銷警報（任一時段抓到米子 YGJ / 新千歲 CTS 促銷價自動觸發 Issue 寄信通知）
+  promo_alert_airports:
+    YGJ: 13500
+    CTS: 13500
+
+  # 低價去程錨點跨週延伸設定（同去程日自動延伸 +7 天與 快閃天數+7 天）
+  anchor_extension:
+    enabled: true
+    short_flash_offsets_days: [3, 4, 5]     # 短途快閃掃描回程天數偏移 (+3, +4, +5 天)
+    extend_week_offset_days: 7              # 下週同日回 (+7 天，如週五去下週五回)
+    extend_flash_plus_days: 7               # 快閃天數 + 7 天 (3+7=10, 4+7=11, 5+7=12 天)
+    trigger_max_price_twd: 19999            # 只要短途去程掃出低於硬上限 (<20,000) 之有效去程日，即自動延伸查詢跨週長天數
 
   # 輕旅行物理時間過濾：僅在天數 <= 4 天時過濾單程地面接駁 > 2.5 小時的遠端跳板
   short_trip_max_days: 4
@@ -66,7 +82,7 @@ rules:
   # 大陸智慧買點提示 (Smart Timing Advisor) 與雙機場設定
   china_rules:
     origins: ["TPE", "TSA"]           # 同時掃描桃園 TPE 與松山 TSA
-    max_stops: 2                      # 大陸遠期航班放寬至最多 2 次轉機
+    max_stops: 1                      # 全航線統一最多 1 次轉機 (max_stops: 1)
     class_a_gateway_airports: ["TFU", "CTU", "CKG"]
     class_a_promo_threshold_twd: 16000
     class_b_inland_airports: ["HRB", "CGQ", "SHE", "HET", "HLD"]
@@ -81,19 +97,41 @@ rules:
       - { origin: "TSA", destination: "TFU", name: "松山↔成都天府直飛" }
       - { origin: "TPE", destination: "TFU", name: "桃園↔成都天府直飛" }
 
-  # 中轉、遠期 28h 放寬與單程順遊計畫規則
+  # 轉機與「單向長轉機 Day Tour」規則（全航線適用，max_stops: 1）
   layover:
-    max_layover_minutes: 1680       # 放寬遠期轉機抓取至最長 28 小時 (1680 分鐘)，嚴格排除 >28h 滯留票
+    max_layover_minutes: 1680       # 單段上限 28 小時 (1680 分鐘)，嚴格排除 >28h 無效滯留票
     max_single_leg_hours: 28.0
-    smooth_max_hours: 4.5
-    overnight_min_hours: 6.0
-    overnight_max_hours: 12.0
-    single_stopover_min_hours: 12.0
-    single_stopover_max_hours: 28.0
-    other_direction_max_hours: 6.0  # 單程限定鐵律：另一趟必須 <= 6 小時；兩趟都 > 12h 直接淘汰
+    smooth_max_hours: 4.5           # 另一趟順暢短轉機上限 <= 4.5 小時 (270 分鐘)
+    long_layover_threshold_minutes: 360  # 單段 > 6 小時 (360 分鐘) 啟動「單向長轉機」規則
+    long_layover_min_hours: 6.0
+    other_direction_max_hours: 4.5  # 單向長轉機鐵律：一趟 > 6h 時，另一趟必須 <= 4.5h；兩趟皆 > 6h 直接剔除
 
   # 中轉機場周邊「1日輕鬆順遊動線（地鐵 45 分鐘內可達）」與中轉住宿提醒
   transit_city_guides:
+    SIN:
+      city: "新加坡"
+      metro_route: "星耀樟宜 Jewel 瀑布／地鐵東西線 ~35 分鐘直達【濱海灣金沙／魚尾獅公園／牛車水美食】"
+      hotel_note: "新加坡樟宜機場提供免費市區導覽 Free Singapore Tour（轉機 5.5~24 小時可預約），亦有航廈內過境旅館。"
+    HKG:
+      city: "香港"
+      metro_route: "機場快線 24 分鐘直達【中環／尖沙咀維港／東涌昂坪 360 纜車】"
+      hotel_note: "香港國際機場轉機動線順暢，持台胞證或預辦入境登記可輕鬆快閃中環或東涌。"
+    MNL:
+      city: "馬尼拉"
+      metro_route: "Grab ~25 分鐘可達【馬尼拉灣 MOA 亞洲購物中心／馬卡蒂商圈】（建議預留 3.5 小時返場）"
+      hotel_note: "馬尼拉機場航廈間交通較塞車，若非同航廈轉機務必保留充裕時間並確認簽證規定。"
+    BKK:
+      city: "曼谷"
+      metro_route: "機場快線 ARL ~30 分鐘直達市區【Phaya Thai／Siam 暹羅商圈／水門市場】"
+      hotel_note: "曼谷素萬那普轉機可輕裝搭機場快線進市區按摩與吃泰菜，返場請預留 3 小時。"
+    TAO:
+      city: "青島"
+      metro_route: "地鐵 8 號線轉 3 號線 ~45 分鐘進市區【棧橋／八大關／五四廣場／啤酒街】"
+      hotel_note: "山東航空於青島膠東主基地提供指定聯程艙等免費中轉住宿／休息室，開票後可透過山航 App 或客服預約。"
+    XMN:
+      city: "廈門"
+      metro_route: "BRT／計程車 ~25 分鐘直達【中山路步行街／沙坡尾／鼓浪嶼渡輪碼頭】"
+      hotel_note: "廈門航空於廈門高崎主基地提供 6~24 小時中轉免費住宿或中轉休息室，行前請透過廈航官網／小程序預約。"
     SZX:
       city: "深圳"
       metro_route: "地鐵 11 號線 ~40 分鐘直達【蛇口海上世界（明華輪、濱海長廊、蛇口老街美食）＋前海灣】"
@@ -556,7 +594,7 @@ living_zones:
     subtitle: "3–5天哈爾濱單城｜5–9天哈爾濱＋長春/瀋陽雙城｜9–14天東北＋內蒙縱走"
     country: "CN"
     origins: ["TPE", "TSA"]
-    max_stops: 2
+    max_stops: 1
     icon: "❄️"
     radius_notes:
       small_3_5: "哈爾濱單城快閃（中央大街、聖索菲亞教堂、冰雪／避暑）"
@@ -652,7 +690,7 @@ living_zones:
     subtitle: "3–5天成都市區都江堰｜5–9天成都＋九寨溝高鐵｜9–14天川西大環線"
     country: "CN"
     origins: ["TPE", "TSA"]
-    max_stops: 2
+    max_stops: 1
     icon: "🐼"
     radius_notes:
       small_3_5: "成都市區熊貓基地＋都江堰／青城山（3–5天輕鬆玩）"
