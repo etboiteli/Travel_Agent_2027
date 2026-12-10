@@ -719,7 +719,7 @@
     /* __DASHBOARD_DATA_START__ */
 window.DASHBOARD_DATA = {
   "meta": {
-    "updated_at": "2026-12-10 01:16:03 CST",
+    "updated_at": "2026-12-10 11:01:10 CST",
     "origin": "TPE",
     "adults": 1,
     "seat": "economy",
@@ -749,82 +749,21 @@ window.DASHBOARD_DATA = {
       "end": "2027-10-07",
       "reason": "避開中國十一連假 (9/30~10/7) 人潮與高價"
     },
-    "http_calls_made": 1566,
-    "elapsed_seconds": 112.7
+    "http_calls_made": 1137,
+    "elapsed_seconds": 70.6
   },
   "audit_health": {
-    "last_fetch_cst": "2026-12-10 01:16:03 CST",
-    "last_audit_cst": "2026-12-10 01:17:56 CST",
-    "status": "HEALTHY",
-    "summary_text": "✅ 實價對帳通過：5/5 筆誤差 <= NT$500（全站 169 筆 URL 參數 100% 吻合）",
-    "passed_count": 5,
-    "sampled_count": 5,
-    "skipped_transient_count": 0,
+    "last_fetch_cst": "2026-12-10 11:01:10 CST",
+    "last_audit_cst": "2026-12-10 11:02:21 CST",
+    "status": "DEGRADED_SKIPPED",
+    "summary_text": "⚠️ 對帳時 Google Flights 暫時無回應（跳過 10 筆，未誤刪任何卡片；保留既有 169 筆有效卡片）",
+    "passed_count": 0,
+    "sampled_count": 0,
+    "skipped_transient_count": 10,
     "url_checked_count": 169,
     "url_failed_count": 0,
     "max_diff_twd": 500,
-    "sample_results": [
-      {
-        "rank": 1,
-        "passed": true,
-        "route": "TPE-DAD",
-        "zone_name": "越南峴港",
-        "travel_dates_short": "08/14(六) - 08/17(二)",
-        "card_price_twd": 7667,
-        "live_price_twd": 7667,
-        "diff_twd": 0,
-        "extractor": "requests:ds1",
-        "reason": "誤差 NT$0 <= 500"
-      },
-      {
-        "rank": 2,
-        "passed": true,
-        "route": "TPE-YGJ",
-        "zone_name": "山陰山陽",
-        "travel_dates_short": "04/16(五) - 04/26(一)",
-        "card_price_twd": 9162,
-        "live_price_twd": 9162,
-        "diff_twd": 0,
-        "extractor": "requests:ds1",
-        "reason": "誤差 NT$0 <= 500"
-      },
-      {
-        "rank": 3,
-        "passed": true,
-        "route": "TPE-FKS",
-        "zone_name": "日本東北",
-        "travel_dates_short": "09/10(五) - 09/21(二)",
-        "card_price_twd": 10062,
-        "live_price_twd": 10062,
-        "diff_twd": 0,
-        "extractor": "requests:ds1",
-        "reason": "誤差 NT$0 <= 500"
-      },
-      {
-        "rank": 4,
-        "passed": true,
-        "route": "TPE-OKJ",
-        "zone_name": "山陰山陽",
-        "travel_dates_short": "05/14(五) - 05/19(三)",
-        "card_price_twd": 7962,
-        "live_price_twd": 7962,
-        "diff_twd": 0,
-        "extractor": "requests:ds1",
-        "reason": "誤差 NT$0 <= 500"
-      },
-      {
-        "rank": 5,
-        "passed": true,
-        "route": "TPE-TYO",
-        "zone_name": "日本東北",
-        "travel_dates_short": "09/18(六) - 09/26(日)",
-        "card_price_twd": 8713,
-        "live_price_twd": 8713,
-        "diff_twd": 0,
-        "extractor": "requests:ds1",
-        "reason": "誤差 NT$0 <= 500"
-      }
-    ],
+    "sample_results": [],
     "intercepted_anomalies": []
   },
   "summary": {
@@ -837,253 +776,13 @@ window.DASHBOARD_DATA = {
     "anchor_extended_count": 121,
     "smart_timing_count": 0,
     "not_open_count": 0,
-    "over_budget_hidden_count": 83,
+    "over_budget_hidden_count": 5,
     "short_trip_hub_filtered_count": 80,
-    "layover_rejected_count": 36,
+    "layover_rejected_count": 0,
     "audit_pruned_count": 0
   },
-  "new_flash_deals": [
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 11,
-      "travel_dates_short": "02/19(五) - 03/01(一)",
-      "flight_price_twd": 8847,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "🏙️ 單向長轉機 Day Tour（去程轉機 11h）",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDMtMDEoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokuriku",
-      "zone_name": "北陸中部",
-      "zone_icon": "🏔️",
-      "route": "TPE-NGO",
-      "days": 13,
-      "travel_dates_short": "06/18(五) - 06/30(三)",
-      "flight_price_twd": 9240,
-      "previous_min_twd": null,
-      "airline": "樂桃航空",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTgoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMzAoAWoFEgNOR09yBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "sanin",
-      "zone_name": "山陰山陽",
-      "zone_icon": "⛩️",
-      "route": "TPE-OKJ",
-      "days": 13,
-      "travel_dates_short": "06/18(五) - 06/30(三)",
-      "flight_price_twd": 9262,
-      "previous_min_twd": null,
-      "airline": "台灣虎航",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTgoAWoFEgNUUEVyBRIDT0tKGhwSCjIwMjctMDYtMzAoAWoFEgNPS0pyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 8,
-      "travel_dates_short": "02/19(五) - 02/26(五)",
-      "flight_price_twd": 9925,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "🏙️ 單向長轉機 Day Tour（去程轉機 11h）",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDItMjYoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 11,
-      "travel_dates_short": "02/19(五) - 03/01(一)",
-      "flight_price_twd": 10757,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "[⚡ 順暢轉機]",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GiASCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEkAGOAhocEgoyMDI3LTAzLTAxKAFqBRIDREFEcgUSA1RQRUIBAUgBmAEB&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 12,
-      "travel_dates_short": "07/09(五) - 07/20(二)",
-      "flight_price_twd": 10891,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "🏙️ 單向長轉機 Day Tour（去程轉機 18.8h）",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDctMDkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDctMjAoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 8,
-      "travel_dates_short": "02/19(五) - 02/26(五)",
-      "flight_price_twd": 11835,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "[⚡ 順暢轉機]",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GiASCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEkAGOAhocEgoyMDI3LTAyLTI2KAFqBRIDREFEcgUSA1RQRUIBAUgBmAEB&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 12,
-      "travel_dates_short": "05/14(五) - 05/25(二)",
-      "flight_price_twd": 11843,
-      "previous_min_twd": null,
-      "airline": "香港快運航空",
-      "layover_tag": "🏙️ 單向長轉機 Day Tour（去程轉機 17.2h）",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDUtMjUoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 8,
-      "travel_dates_short": "05/15(六) - 05/22(六)",
-      "flight_price_twd": 12009,
-      "previous_min_twd": null,
-      "airline": "台灣虎航",
-      "layover_tag": "",
-      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjIoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 11,
-      "travel_dates_short": "05/15(六) - 05/25(二)",
-      "flight_price_twd": 12009,
-      "previous_min_twd": null,
-      "airline": "台灣虎航",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjUoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokuriku",
-      "zone_name": "北陸中部",
-      "zone_icon": "🏔️",
-      "route": "TPE-NGO",
-      "days": 12,
-      "travel_dates_short": "02/19(五) - 03/02(二)",
-      "flight_price_twd": 12295,
-      "previous_min_twd": null,
-      "airline": "樂桃航空",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDMtMDIoAWoFEgNOR09yBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 8,
-      "travel_dates_short": "04/17(六) - 04/24(六)",
-      "flight_price_twd": 12636,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "",
-      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDQtMjQoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "danang",
-      "zone_name": "越南峴港",
-      "zone_icon": "🏖️",
-      "route": "TPE-DAD",
-      "days": 12,
-      "travel_dates_short": "05/14(五) - 05/25(二)",
-      "flight_price_twd": 12742,
-      "previous_min_twd": null,
-      "airline": "中華航空",
-      "layover_tag": "",
-      "baggage_label": "🧳 已含 23kg 託運行李 (NT$0)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAGoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDUtMjUoAGoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    }
-  ],
-  "promo_airport_deals": [
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 8,
-      "travel_dates_short": "05/15(六) - 05/22(六)",
-      "flight_price_twd": 12009,
-      "previous_min_twd": null,
-      "airline": "台灣虎航",
-      "layover_tag": "",
-      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjIoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 11,
-      "travel_dates_short": "05/15(六) - 05/25(二)",
-      "flight_price_twd": 12009,
-      "previous_min_twd": null,
-      "airline": "台灣虎航",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjUoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 8,
-      "travel_dates_short": "04/17(六) - 04/24(六)",
-      "flight_price_twd": 12636,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "",
-      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDQtMjQoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    },
-    {
-      "zone_id": "hokkaido",
-      "zone_name": "北海道",
-      "zone_icon": "☃️",
-      "route": "TPE-CTS",
-      "days": 11,
-      "travel_dates_short": "04/17(六) - 04/27(二)",
-      "flight_price_twd": 13240,
-      "previous_min_twd": null,
-      "airline": "酷航",
-      "layover_tag": "",
-      "baggage_label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDQtMjcoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW"
-    }
-  ],
+  "new_flash_deals": [],
+  "promo_airport_deals": [],
   "living_zones": [
     {
       "id": "tohoku",
@@ -1421,6 +1120,79 @@ window.DASHBOARD_DATA = {
     }
   ],
   "proposals": [
+    {
+      "timestamp": "2026-12-10 11:01:10 CST",
+      "window_id": "med_dragon",
+      "window": "中圈 [端午檔期 8天]",
+      "month_key": "2027-06",
+      "month_label": "2027-06 端午",
+      "entry_pattern_label": "",
+      "is_anchor_extended": false,
+      "anchor_offset_days": null,
+      "origin_airport": "TPE",
+      "origin_badge": "[TPE 桃園出發]",
+      "tier": "medium_5_9",
+      "tier_label": "5–9天深度多點",
+      "days": 8,
+      "leave_hint": "端午請假延伸 8 天（支援雙城 ✨ 黃金 A進B出）",
+      "depart_date": "2027-06-05",
+      "return_date": "2027-06-12",
+      "travel_dates": "2027-06-05 ~ 2027-06-12",
+      "travel_dates_short": "06/05(六) - 06/12(六)",
+      "zone_id": "hokuriku",
+      "zone_name": "北陸中部",
+      "zone_icon": "🏔️",
+      "radius_note": "昇龍道北陸雙城 A進B出（名古屋→高山白川鄉→金澤小松）",
+      "proposal_type": "open_jaw",
+      "airport_role": "open_jaw",
+      "proposal_title": "[TPE 桃園出發] ✨ 昇龍道北陸雙城 A進B出：名古屋進／小松出",
+      "route": "TPE→NGO / KMQ→TPE",
+      "entry_airport": "NGO",
+      "exit_airport": "KMQ",
+      "one_way_transit_hours": 0.0,
+      "status": "OPEN",
+      "price_tier": "SWEET_SPOT",
+      "price_source": "oneway_sum",
+      "visible_default": true,
+      "airline": "樂桃航空 + 香港快運航空",
+      "is_lcc": true,
+      "stops": 1,
+      "flight_duration": "去2小時55分 / 回22小時25分",
+      "layover_tag": "🏙️ 單向長轉機 Day Tour（回程轉機 16.3h）",
+      "layover_detail": "回程轉機（最推薦）｜香港 (HKG) 轉機 16.3h（約可出境順遊 1.5 小時）｜抵達 18:35 → 起飛 10:55+1",
+      "layover_plan": {
+        "tag": "🏙️ 單向長轉機 Day Tour（回程轉機 16.3h）",
+        "kind": "single_day_tour",
+        "direction": "回程",
+        "direction_label": "回程轉機（最推薦）",
+        "detail": "回程轉機（最推薦）｜香港 (HKG) 轉機 16.3h（約可出境順遊 1.5 小時）｜抵達 18:35 → 起飛 10:55+1",
+        "city": "香港",
+        "airport_code": "HKG",
+        "hours": 16.3,
+        "other_leg_hours": 0.0,
+        "time_window": "抵達 18:35 → 起飛 10:55+1",
+        "sightseeing_usable_hours": 1.5,
+        "metro_route": "機場快線 24 分鐘直達【中環／尖沙咀維港／東涌昂坪 360 纜車】",
+        "airline_policy": "香港國際機場轉機動線順暢，持台胞證或預辦入境登記可輕鬆快閃中環或東涌。",
+        "lodging_advice": "跨夜等待約 16.3 小時，建議優先使用航司免費中轉酒店；若不符資格，推薦入住 香港 (HKG) 航廈連通飯店或車程 10 分鐘內附 24h 免費接駁巴士的連鎖商旅（需備有效台胞證／入境證件）。",
+        "other_leg_note": "另一趟轉機僅 0.0h（<= 4.5h，符合單向長轉機原則）"
+      },
+      "flight_price_twd": 14351,
+      "main_price_twd": 14351,
+      "baggage_estimate_twd": 2000,
+      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
+      "local_transport_ref_twd": 4300,
+      "local_transport_ref_label": "昇龍道／高山北陸周遊券 約 NT$4,300（名古屋→高山→白川鄉→金澤）",
+      "china_fare_tip": "",
+      "smart_timing": null,
+      "route_highlights": "名古屋 (NGO) → 高山老街 → 白川鄉合掌村 → 金澤 → 小松 (KMQ)",
+      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQM%3D&hl=zh-TW&curr=TWD&gl=TW",
+      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQM%3D&hl=zh-TW&curr=TWD&gl=TW",
+      "outbound_booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPQgEBSAGYAQI%3D&hl=zh-TW&curr=TWD&gl=TW",
+      "return_booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQI%3D&hl=zh-TW&curr=TWD&gl=TW",
+      "tsa_advantage_note": "",
+      "tsa_diff_vs_tpe_twd": null
+    },
     {
       "timestamp": "2026-12-10 01:16:03 CST",
       "window_id": "small_may",
@@ -3245,79 +3017,6 @@ window.DASHBOARD_DATA = {
       "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDS0lYGhwSCjIwMjctMDYtMTIoAWoFEgNLSVhyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW",
       "outbound_booking_url": "",
       "return_booking_url": ""
-    },
-    {
-      "timestamp": "2026-12-10 01:16:03 CST",
-      "window_id": "med_dragon",
-      "window": "中圈 [端午檔期 8天]",
-      "month_key": "2027-06",
-      "month_label": "2027-06 端午",
-      "entry_pattern_label": "",
-      "is_anchor_extended": false,
-      "anchor_offset_days": null,
-      "origin_airport": "TPE",
-      "origin_badge": "[TPE 桃園出發]",
-      "tier": "medium_5_9",
-      "tier_label": "5–9天深度多點",
-      "days": 8,
-      "leave_hint": "端午請假延伸 8 天（支援雙城 ✨ 黃金 A進B出）",
-      "depart_date": "2027-06-05",
-      "return_date": "2027-06-12",
-      "travel_dates": "2027-06-05 ~ 2027-06-12",
-      "travel_dates_short": "06/05(六) - 06/12(六)",
-      "zone_id": "hokuriku",
-      "zone_name": "北陸中部",
-      "zone_icon": "🏔️",
-      "radius_note": "昇龍道北陸雙城 A進B出（名古屋→高山白川鄉→金澤小松）",
-      "proposal_type": "open_jaw",
-      "airport_role": "open_jaw",
-      "proposal_title": "[TPE 桃園出發] ✨ 昇龍道北陸雙城 A進B出：名古屋進／小松出",
-      "route": "TPE→NGO / KMQ→TPE",
-      "entry_airport": "NGO",
-      "exit_airport": "KMQ",
-      "one_way_transit_hours": 0.0,
-      "status": "OPEN",
-      "price_tier": "SWEET_SPOT",
-      "price_source": "oneway_sum",
-      "visible_default": true,
-      "airline": "樂桃航空 + 香港快運航空",
-      "is_lcc": true,
-      "stops": 1,
-      "flight_duration": "去2小時55分 / 回22小時25分",
-      "layover_tag": "🏙️ 單向長轉機 Day Tour（回程轉機 16.3h）",
-      "layover_detail": "回程轉機（最推薦）｜香港 (HKG) 轉機 16.3h（約可出境順遊 1.5 小時）｜抵達 18:35 → 起飛 10:55+1",
-      "layover_plan": {
-        "tag": "🏙️ 單向長轉機 Day Tour（回程轉機 16.3h）",
-        "kind": "single_day_tour",
-        "direction": "回程",
-        "direction_label": "回程轉機（最推薦）",
-        "detail": "回程轉機（最推薦）｜香港 (HKG) 轉機 16.3h（約可出境順遊 1.5 小時）｜抵達 18:35 → 起飛 10:55+1",
-        "city": "香港",
-        "airport_code": "HKG",
-        "hours": 16.3,
-        "other_leg_hours": 0.0,
-        "time_window": "抵達 18:35 → 起飛 10:55+1",
-        "sightseeing_usable_hours": 1.5,
-        "metro_route": "機場快線 24 分鐘直達【中環／尖沙咀維港／東涌昂坪 360 纜車】",
-        "airline_policy": "香港國際機場轉機動線順暢，持台胞證或預辦入境登記可輕鬆快閃中環或東涌。",
-        "lodging_advice": "跨夜等待約 16.3 小時，建議優先使用航司免費中轉酒店；若不符資格，推薦入住 香港 (HKG) 航廈連通飯店或車程 10 分鐘內附 24h 免費接駁巴士的連鎖商旅（需備有效台胞證／入境證件）。",
-        "other_leg_note": "另一趟轉機僅 0.0h（<= 4.5h，符合單向長轉機原則）"
-      },
-      "flight_price_twd": 14349,
-      "main_price_twd": 14349,
-      "baggage_estimate_twd": 2000,
-      "baggage_label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
-      "local_transport_ref_twd": 4300,
-      "local_transport_ref_label": "昇龍道／高山北陸周遊券 約 NT$4,300（名古屋→高山→白川鄉→金澤）",
-      "china_fare_tip": "",
-      "smart_timing": null,
-      "route_highlights": "名古屋 (NGO) → 高山老街 → 白川鄉合掌村 → 金澤 → 小松 (KMQ)",
-      "booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQM%3D&hl=zh-TW&curr=TWD&gl=TW",
-      "search_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQM%3D&hl=zh-TW&curr=TWD&gl=TW",
-      "outbound_booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMDUoAWoFEgNUUEVyBRIDTkdPQgEBSAGYAQI%3D&hl=zh-TW&curr=TWD&gl=TW",
-      "return_booking_url": "https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTIoAWoFEgNLTVFyBRIDVFBFQgEBSAGYAQI%3D&hl=zh-TW&curr=TWD&gl=TW",
-      "tsa_advantage_note": "",
-      "tsa_diff_vs_tpe_twd": null
     },
     {
       "timestamp": "2026-12-10 01:16:03 CST",
@@ -13763,156 +13462,6 @@ window.DASHBOARD_DATA = {
     {
       "zone_id": "tohoku",
       "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "danang",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "danang",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
       "month_key": "2027-03",
       "proposal_type": "round_trip"
     },
@@ -13931,331 +13480,13 @@ window.DASHBOARD_DATA = {
     {
       "zone_id": "tohoku",
       "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "danang",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
       "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "danang",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "cn_northeast",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "small_3_5",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "danang",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-08",
       "proposal_type": "round_trip"
     },
     {
       "zone_id": "sanin",
       "tier": "small_3_5",
       "month_key": "2027-08",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-08",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-08",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-08",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "hokkaido",
-      "tier": "small_3_5",
-      "month_key": "2027-09",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "medium_5_9",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "medium_5_9",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sichuan",
-      "tier": "medium_5_9",
-      "month_key": "2027-06",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "large_9_14",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip"
-    },
-    {
-      "zone_id": "sanin",
-      "tier": "large_9_14",
-      "month_key": "2027-03",
       "proposal_type": "round_trip"
     }
   ],

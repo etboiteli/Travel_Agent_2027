@@ -1,29 +1,9 @@
 # ✈️ 2027 七大生活圈 × 彈性天數 — 機票實價快報
 
-- **最後更新**：`2026-12-10 01:16:03 CST`（基準：成人 1 位來回含稅裸票價 TWD，僅列實際可購買票價）
-- **自動對帳健康度**：✅ 實價對帳通過：5/5 筆誤差 <= NT$500（全站 169 筆 URL 參數 100% 吻合）
+- **最後更新**：`2026-12-10 11:01:10 CST`（基準：成人 1 位來回含稅裸票價 TWD，僅列實際可購買票價）
+- **自動對帳健康度**：⚠️ 對帳時 Google Flights 暫時無回應（跳過 10 筆，未誤刪任何卡片；保留既有 169 筆有效卡片）
 - **純來回機票主價格分級（行李與當地交通獨立參考）**：短途快閃 (3–5天) 硬上限 `<= NT$8,000`（`> NT$8,000` 一律隱藏）｜ 6天以上 `< NT$15,000` = 🔥 `SWEET_SPOT` ｜ `NT$15,000~19,999` = `ACCEPTABLE` ｜ `>= NT$20,000` 與尚未開賣 (`NOT_OPEN_YET`) 一律過濾隱藏
-- **本次統計**：🔥 甜蜜價 `121` 筆 ｜ ✅ 可接受 `<2萬` `48` 筆 ｜ 📆 跨週錨點延伸 `121` 筆 ｜ 🏙️ 單向長轉機 Day Tour `43` 筆 ｜ ✨ 黃金 A進B出 `6` 筆 ｜ 🚫 超預算隱藏 `83` 筆
-
-## 🎯 米子 (YGJ) ／ 新千歲 (CTS) 促銷價警報
-
-- **☃️ 北海道 `TPE-CTS`** (05/15(六) - 05/22(六)・8天)：**NT$12,009**｜台灣虎航｜🧳 必備 20kg 託運 (預估 +NT$2,000)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjIoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **☃️ 北海道 `TPE-CTS`** (05/15(六) - 05/25(二)・11天)：**NT$12,009**｜台灣虎航｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjUoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **☃️ 北海道 `TPE-CTS`** (04/17(六) - 04/24(六)・8天)：**NT$12,636**｜酷航｜🧳 必備 20kg 託運 (預估 +NT$2,000)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDQtMjQoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **☃️ 北海道 `TPE-CTS`** (04/17(六) - 04/27(二)・11天)：**NT$13,240**｜酷航｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDQtMTcoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDQtMjcoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-
-## 🚨 全新破盤甜蜜價警報（< NT$13,000）
-
-- **🏖️ 越南峴港 `TPE-DAD`** (02/19(五) - 03/01(一)・11天)：**NT$8,847**｜酷航｜🏙️ 單向長轉機 Day Tour（去程轉機 11h）｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDMtMDEoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **🏔️ 北陸中部 `TPE-NGO`** (06/18(五) - 06/30(三)・13天)：**NT$9,240**｜樂桃航空｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTgoAWoFEgNUUEVyBRIDTkdPGhwSCjIwMjctMDYtMzAoAWoFEgNOR09yBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **⛩️ 山陰山陽 `TPE-OKJ`** (06/18(五) - 06/30(三)・13天)：**NT$9,262**｜台灣虎航｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDYtMTgoAWoFEgNUUEVyBRIDT0tKGhwSCjIwMjctMDYtMzAoAWoFEgNPS0pyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **🏖️ 越南峴港 `TPE-DAD`** (02/19(五) - 02/26(五)・8天)：**NT$9,925**｜酷航｜🏙️ 單向長轉機 Day Tour（去程轉機 11h）｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDItMjYoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **🏖️ 越南峴港 `TPE-DAD`** (02/19(五) - 03/01(一)・11天)：**NT$10,757**｜酷航｜[⚡ 順暢轉機]｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GiASCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEkAGOAhocEgoyMDI3LTAzLTAxKAFqBRIDREFEcgUSA1RQRUIBAUgBmAEB&hl=zh-TW&curr=TWD&gl=TW)
-- **🏖️ 越南峴港 `TPE-DAD`** (07/09(五) - 07/20(二)・12天)：**NT$10,891**｜酷航｜🏙️ 單向長轉機 Day Tour（去程轉機 18.8h）｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDctMDkoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDctMjAoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **🏖️ 越南峴港 `TPE-DAD`** (02/19(五) - 02/26(五)・8天)：**NT$11,835**｜酷航｜[⚡ 順暢轉機]｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GiASCjIwMjctMDItMTkoAWoFEgNUUEVyBRIDREFEkAGOAhocEgoyMDI3LTAyLTI2KAFqBRIDREFEcgUSA1RQRUIBAUgBmAEB&hl=zh-TW&curr=TWD&gl=TW)
-- **🏖️ 越南峴港 `TPE-DAD`** (05/14(五) - 05/25(二)・12天)：**NT$11,843**｜香港快運航空｜🏙️ 單向長轉機 Day Tour（去程轉機 17.2h）｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTQoAWoFEgNUUEVyBRIDREFEGhwSCjIwMjctMDUtMjUoAWoFEgNEQURyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **☃️ 北海道 `TPE-CTS`** (05/15(六) - 05/22(六)・8天)：**NT$12,009**｜台灣虎航｜🧳 必備 20kg 託運 (預估 +NT$2,000)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjIoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
-- **☃️ 北海道 `TPE-CTS`** (05/15(六) - 05/25(二)・11天)：**NT$12,009**｜台灣虎航｜🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)｜[訂票查價](https://www.google.com/travel/flights/search?tfs=GhwSCjIwMjctMDUtMTUoAWoFEgNUUEVyBRIDQ1RTGhwSCjIwMjctMDUtMjUoAWoFEgNDVFNyBRIDVFBFQgEBSAGYAQE%3D&hl=zh-TW&curr=TWD&gl=TW)
+- **本次統計**：🔥 甜蜜價 `121` 筆 ｜ ✅ 可接受 `<2萬` `48` 筆 ｜ 📆 跨週錨點延伸 `121` 筆 ｜ 🏙️ 單向長轉機 Day Tour `43` 筆 ｜ ✨ 黃金 A進B出 `6` 筆 ｜ 🚫 超預算隱藏 `5` 筆
 
 ## 🔥 甜蜜價精選（短途 <= NT$8,000 ｜ 6天以上 < NT$15,000，低價優先置頂）
 
@@ -140,7 +120,7 @@
 | ☃️ 北海道 | `06/18(五) - 06/28(一)` (11天 📆跨週延伸) | `TPE-CTS` | **NT$14,209** | 🧳 建議 25-30kg 大件託運 (預估 +NT$2,800) | NT$0 | 台灣虎航 |
 | ⛩️ 山陰山陽 | `03/13(六) - 03/19(五)` (7天) | `TPE-OKJ` | **NT$14,262** | 🧳 建議 25-30kg 大件託運 (預估 +NT$2,800) | 約 NT$1,200 | 台灣虎航 |
 | 🍁 日本東北 | `06/05(六) - 06/12(六)` (8天) | `TPE-CTS` | **NT$14,292** | 🧳 必備 20kg 託運 (預估 +NT$2,000) | 約 NT$6,800 | 酷航 |
-| 🏔️ 北陸中部 | `06/05(六) - 06/12(六)` (8天) | `TPE→NGO / KMQ→TPE` | **NT$14,349** | 🧳 必備 20kg 託運 (預估 +NT$2,000) | 約 NT$4,300 | 樂桃航空 + 香港快運航空 🏙️ 單向長轉機 Day Tour（回程轉機 16.3h） |
+| 🏔️ 北陸中部 | `06/05(六) - 06/12(六)` (8天) | `TPE→NGO / KMQ→TPE` | **NT$14,351** | 🧳 必備 20kg 託運 (預估 +NT$2,000) | 約 NT$4,300 | 樂桃航空 + 香港快運航空 🏙️ 單向長轉機 Day Tour（回程轉機 16.3h） |
 | ⛩️ 山陰山陽 | `06/18(五) - 06/29(二)` (12天 📆跨週延伸) | `TPE-TAK` | **NT$14,502** | 🧳 建議 25-30kg 大件託運 (預估 +NT$2,800) | 約 NT$1,500 | 香港快運航空 🏙️ 單向長轉機 Day Tour（去程轉機 10.7h） |
 | ⛩️ 山陰山陽 | `09/10(五) - 09/17(五)` (8天 📆跨週延伸) | `TPE-TAK` | **NT$14,502** | 🧳 必備 20kg 託運 (預估 +NT$2,000) | 約 NT$1,500 | 香港快運航空 🏙️ 單向長轉機 Day Tour（去程轉機 10.7h） |
 | ⛩️ 山陰山陽 | `04/17(六) - 04/24(六)` (8天 📆跨週延伸) | `TPE-HIJ` | **NT$14,668** | 🧳 已含 23kg 託運行李 (NT$0) | 約 NT$3,400 | 中華航空 |
