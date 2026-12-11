@@ -1,15 +1,16 @@
 # 2027 七大生活圈 × 彈性天數機票追蹤設定檔 (travel_network.yaml)
 # 唯一規則基準詳見 SPEC.md：
 # - 主價格統一為「成人 1 位、來回含稅裸票價 (TWD)」，嚴禁把單程票價誤當來回票價。
-# - 純來回機票主價格分級（不含行李費與當地交通費）：
-#   短途快閃 (3–5天): <= 8,000 = SWEET_SPOT；> 8,000 一律過濾隱藏 (short_trip_hard_cap_twd: 8000)
-#   中長程 (6天以上): < 15,000 = SWEET_SPOT (🔥 甜蜜價 <1.5萬；<13,000 或 YGJ/CTS 促銷價觸發快報通知)
-#   15,000 ~ 19,999 = ACCEPTABLE
-#   >= 20,000 = OVER_BUDGET (預設畫面隱藏；6天以上大陸 B 類兩段式內陸線改顯示 SMART_TIMING 智慧買點卡片)
-#   NOT_OPEN_YET = 保留顯示方便追蹤開賣
-# - 行李費與當地交通費皆獨立列為「動態參考標籤」（不卡死主票價、不計入 NT$20,000 硬上限）。
+# - 純來回機票主價格分級（不含行李費與當地交通費；依天數 × 廉航/傳航分流）：
+#   3–5 天短途快閃 (trip_days <= 5，廉航與傳航統一):
+#     < 6,000 = SWEET_SPOT (🔥 破盤甜蜜價)｜6,000 ~ 8,000 = ACCEPTABLE (✅ 達標可買)｜> 8,000 = OVER_BUDGET (一律隱藏)
+#   6–14 天中長程 (trip_days >= 6):
+#     廉價航空 (is_lcc=True): < 6,000 = SWEET_SPOT｜6,000 ~ 12,000 = ACCEPTABLE｜> 12,000 = OVER_BUDGET (一律隱藏)
+#     傳統航空 (is_lcc=False): < 11,000 = SWEET_SPOT｜11,000 ~ 16,000 = ACCEPTABLE｜> 16,000 = OVER_BUDGET
+#       （6天以上大陸 B 類兩段式內陸線若遠期全價 > 16,000 改顯示 SMART_TIMING 智慧買點卡片）
+# - 行李資訊直接由 Google Flights ds:1 解析（明確含託運 / 明確不含託運 / 未標示明確警示）；當地交通費獨立列示不計入票價上限。
 # - 全年掃描 2027-02 ~ 2027-11（避開農曆春節初一至初五 02/06~02/10 與中國十一 09/30~10/07），
-#   3–5天快閃全月份解禁並搭配「低價去程錨點延伸 (+7天 / 快閃+7天)」，全航線統一 max_stops: 1 ＋ 單向長轉機 Day Tour 規則。
+#   3–5天快閃解鎖大阪關西 (KIX) 與東京 (TYO, TPE+TSA) 直飛比價，搭配「低價去程錨點延伸 (+7天 / 快閃+7天)」，全航線統一 max_stops: 1 ＋ 單向長轉機 Day Tour 規則。
 
 defaults:
   origin: TPE
@@ -25,18 +26,27 @@ defaults:
   price_basis: round_trip_1_adult_tax_included_bare_fare
 
 rules:
-  # 純來回機票主價格分級與硬上限（不含行李與當地交通）
-  sweet_spot_max_twd: 14999       # 6天以上 < 15,000 -> SWEET_SPOT
-  flash_deal_alert_twd: 13000     # < 13,000 -> 全新破盤甜蜜價（非 09:05 班次亦觸發快報通知）
-  short_trip_hard_cap_twd: 8000   # 短途快閃 (3–5天) 硬上限：> NT$8,000 一律過濾隱藏
-  hard_cap_twd: 20000             # 6天以上中長程 >= 20,000 -> OVER_BUDGET（預設隱藏；大陸 B 類改智慧買點卡片）
-  audit_max_diff_twd: 500         # --audit-urls 單筆實價誤差容許上限 (NT$500)
-  tsa_convenience_premium_twd: 1000  # 松山只貴 NT$1,000 以內自動附註「松山出發實際更划算」
+  # 純來回機票主價格分級與硬上限（不含行李與當地交通；依天數 × 廉航/傳航分流）
+  short_trip_sweet_spot_max_twd: 5999     # 3–5天短途快閃 < 6,000 -> SWEET_SPOT (🔥 破盤甜蜜價)
+  short_trip_hard_cap_twd: 8000           # 3–5天短途快閃硬上限：6,000~8,000 = ACCEPTABLE，> 8,000 一律過濾隱藏
+  lcc_sweet_spot_max_twd: 5999            # 6–14天廉價航空 < 6,000 -> SWEET_SPOT (🔥 破盤甜蜜價)
+  lcc_hard_cap_twd: 12000                 # 6–14天廉價航空硬上限：6,000~12,000 = ACCEPTABLE，> 12,000 一律過濾隱藏
+  full_service_sweet_spot_max_twd: 10999  # 6–14天傳統航空 < 11,000 -> SWEET_SPOT (🔥 破盤甜蜜價)
+  full_service_hard_cap_twd: 16000        # 6–14天傳統航空硬上限：11,000~16,000 = ACCEPTABLE，> 16,000 隱藏（大陸 B 類轉 SMART_TIMING）
+  # 即時破盤警報門檻（廉航 < 6,000 或 傳統航空 < 11,000 觸發非 09:05 時段快報）
+  flash_deal_lcc_twd: 6000
+  flash_deal_full_service_twd: 11000
+  # 相容欄位別名
+  sweet_spot_max_twd: 10999
+  flash_deal_alert_twd: 11000
+  hard_cap_twd: 16000
+  audit_max_diff_twd: 500                 # --audit-urls 單筆實價誤差容許上限 (NT$500)
+  tsa_convenience_premium_twd: 1000       # 松山只貴 NT$1,000 以內自動附註「松山出發實際更划算」
 
   # 特定機場促銷警報（任一時段抓到米子 YGJ / 新千歲 CTS 促銷價自動觸發 Issue 寄信通知）
   promo_alert_airports:
-    YGJ: 13500
-    CTS: 13500
+    YGJ: 12000
+    CTS: 12000
 
   # 低價去程錨點跨週延伸設定（同去程日自動延伸 +7 天與 快閃天數+7 天）
   anchor_extension:
@@ -44,30 +54,34 @@ rules:
     short_flash_offsets_days: [3, 4, 5]     # 短途快閃掃描回程天數偏移 (+3, +4, +5 天)
     extend_week_offset_days: 7              # 下週同日回 (+7 天，如週五去下週五回)
     extend_flash_plus_days: 7               # 快閃天數 + 7 天 (3+7=10, 4+7=11, 5+7=12 天)
-    trigger_max_price_twd: 19999            # 只要短途去程掃出低於硬上限 (<20,000) 之有效去程日，即自動延伸查詢跨週長天數
+    trigger_max_lcc_twd: 12000              # 僅當短途去程廉航 <= 12,000 時才延伸查詢跨週長天數
+    trigger_max_full_service_twd: 16000     # 僅當短途去程傳航 <= 16,000 時才延伸查詢跨週長天數
+    trigger_max_price_twd: 16000            # 延伸觸發最高上限參考
 
   # 輕旅行物理時間過濾：僅在天數 <= 4 天時過濾單程地面接駁 > 2.5 小時的遠端跳板
   short_trip_max_days: 4
   short_trip_max_one_way_hub_transit_hours: 2.5
 
-  # 動態行李參考估算規則（獨立列於卡片明細，不加進主票價）
+  # 動態行李參考估算規則（以 Google Flights ds:1 實測託運欄位為準，未標示時強制顯示警示）
   baggage_reference:
     spring_summer_months: [4, 5, 6, 7, 8, 9, 10]
     autumn_winter_months: [2, 3, 11, 12, 1]
-    full_service_label: "🧳 已含 23kg 託運行李 (NT$0)"
+    included_label: "🧳 已含免費託運行李 (NT$0)"
+    unknown_label: "⚠️ 行李資訊未標示（請點訂票連結確認是否含託運）"
+    full_service_label: "🧳 已含免費託運行李 (NT$0)"
     lcc_short_spring_summer:
-      twd: 0
+      twd: 1800
       addon_20kg_twd: 1800
-      label: "🧳 可免託運手提 (NT$0，加購 20kg 約 +NT$1,800)"
+      label: "🎒 不含託運行李（可手提 NT$0，依春夏短途預估加購 20kg +NT$1,800）"
     lcc_short_autumn_winter:
       twd: 1800
-      label: "🧳 秋冬建議 20kg 託運 (預估 +NT$1,800)"
+      label: "🎒 不含託運行李（依秋冬短途預估加購 20kg +NT$1,800）"
     lcc_medium_spring_summer:
       twd: 2000
-      label: "🧳 必備 20kg 託運 (預估 +NT$2,000)"
+      label: "🎒 不含託運行李（依春夏中程預估加購 20kg +NT$2,000）"
     lcc_medium_autumn_winter_or_long:
       twd: 2800
-      label: "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)"
+      label: "🎒 不含託運行李（依秋冬／長程預估加購 25-30kg +NT$2,800）"
 
   # 農曆春節尖峰（2027 初一 02/06 ~ 初五 02/10）與中國十一連假避開規則
   lunar_new_year_blackout:
@@ -280,9 +294,21 @@ living_zones:
         role: "hub"
         origins: ["TPE", "TSA"]
         one_way_transit_hours: 2.6
+        short_trip_direct: true
+        short_trip_one_way_transit_hours: 0.6
         local_transport_ref_twd: 6500
         local_transport_ref_label: "JR 東北周遊券 約 NT$6,500（新幹線 1.5~3.5h 涵蓋福島至青森）"
-        note: "長線樞紐：中／大圈搭 JR 東北周遊券彈性覆蓋全東北（同步比價 TPE/TSA 羽田）"
+        local_transport_ref_by_tier:
+          small_3_5:
+            twd: 0
+            label: "直飛東京市區快閃（進市區單程接駁 0.6h，當地交通參考 NT$0）"
+          medium_5_9:
+            twd: 6500
+            label: "JR 東北周遊券 約 NT$6,500（新幹線 1.5~3.5h 涵蓋福島至青森）"
+          large_9_14:
+            twd: 6500
+            label: "JR 東北周遊券 約 NT$6,500（新幹線 1.5~3.5h 涵蓋福島至青森）"
+        note: "3–5天快閃解鎖東京市區直飛 (TPE/TSA, 0.6h, NT$0)；中／大圈搭 JR 東北周遊券彈性覆蓋全東北"
       - code: "CTS"
         name: "札幌新千歲"
         role: "hub"
@@ -362,9 +388,21 @@ living_zones:
         name: "大阪關西"
         role: "hub"
         one_way_transit_hours: 3.0
+        short_trip_direct: true
+        short_trip_one_way_transit_hours: 0.6
         local_transport_ref_twd: 3800
         local_transport_ref_label: "JR 關西北陸券 約 NT$3,800（雷鳥號+北陸新幹線約 2.5~3h 抵金澤）"
-        note: "長線樞紐：中／大圈由關西順遊敦賀進金澤北陸"
+        local_transport_ref_by_tier:
+          small_3_5:
+            twd: 0
+            label: "直飛大阪關西市區快閃（進市區單程接駁 0.6h，當地交通參考 NT$0）"
+          medium_5_9:
+            twd: 3800
+            label: "JR 關西北陸券 約 NT$3,800（雷鳥號+北陸新幹線約 2.5~3h 抵金澤）"
+          large_9_14:
+            twd: 3800
+            label: "JR 關西北陸券 約 NT$3,800（雷鳥號+北陸新幹線約 2.5~3h 抵金澤）"
+        note: "3–5天快閃解鎖大阪關西市區直飛 (0.6h, NT$0)；中／大圈由關西順遊敦賀進金澤北陸"
       - code: "TYO"
         name: "東京 (NRT/HND)"
         role: "hub"

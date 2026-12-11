@@ -208,34 +208,64 @@ def validate_config_and_logic() -> list[str]:
         failures,
     )
 
-    # 5. 純來回機票主價格分級與硬上限（短途快閃 <= NT$8,000；6 天以上 < NT$20,000）
-    assert_true(int(rules.get("sweet_spot_max_twd", 0)) == 14999, "sweet_spot_max_twd 須為 14999", failures)
+    assert_true(
+        {a["code"]: a for a in zones["tohoku"]["hub_airports"]}["TYO"].get("short_trip_direct") is True
+        and float({a["code"]: a for a in zones["tohoku"]["hub_airports"]}["TYO"].get("short_trip_one_way_transit_hours", 99)) == 0.6,
+        "東京 TYO 須解鎖 3–5 天短途快閃 (short_trip_direct=true, 0.6h)",
+        failures,
+    )
+    assert_true(
+        {a["code"]: a for a in zones["hokuriku"]["hub_airports"]}["KIX"].get("short_trip_direct") is True
+        and float({a["code"]: a for a in zones["hokuriku"]["hub_airports"]}["KIX"].get("short_trip_one_way_transit_hours", 99)) == 0.6,
+        "大阪關西 KIX 須解鎖 3–5 天短途快閃 (short_trip_direct=true, 0.6h)",
+        failures,
+    )
+
+    # 5. 純來回機票主價格分級與硬上限（3–5天短途 <6千破盤/<=8千可買；6–14天廉航 <6千/<=1.2萬；6–14天傳航 <1.1萬/<=1.6萬）
+    assert_true(int(rules.get("short_trip_sweet_spot_max_twd", 0)) == 5999, "short_trip_sweet_spot_max_twd 須為 5999", failures)
     assert_true(int(rules.get("short_trip_hard_cap_twd", 0)) == 8000, "short_trip_hard_cap_twd 須為 8000", failures)
-    assert_true(int(rules.get("hard_cap_twd", 0)) == 20000, "hard_cap_twd 須為 20000", failures)
+    assert_true(int(rules.get("lcc_sweet_spot_max_twd", 0)) == 5999, "lcc_sweet_spot_max_twd 須為 5999", failures)
+    assert_true(int(rules.get("lcc_hard_cap_twd", 0)) == 12000, "lcc_hard_cap_twd 須為 12000", failures)
+    assert_true(int(rules.get("full_service_sweet_spot_max_twd", 0)) == 10999, "full_service_sweet_spot_max_twd 須為 10999", failures)
+    assert_true(int(rules.get("full_service_hard_cap_twd", 0)) == 16000, "full_service_hard_cap_twd 須為 16000", failures)
+    assert_true(int(rules.get("flash_deal_lcc_twd", 0)) == 6000, "flash_deal_lcc_twd 須為 6000", failures)
+    assert_true(int(rules.get("flash_deal_full_service_twd", 0)) == 11000, "flash_deal_full_service_twd 須為 11000", failures)
     assert_true(int(rules.get("audit_max_diff_twd", 0)) == 500, "audit_max_diff_twd 須為 500", failures)
-    assert_true(fp.classify_airfare_tier(8000, is_short_trip=True) == "SWEET_SPOT", "短途快閃 8,000 應為 SWEET_SPOT", failures)
-    assert_true(fp.classify_airfare_tier(8001, is_short_trip=True) == "OVER_BUDGET", "短途快閃 8,001 應為 OVER_BUDGET 隱藏", failures)
-    assert_true(fp.classify_airfare_tier(14999) == "SWEET_SPOT", "6天以上 14,999 應為 SWEET_SPOT", failures)
-    assert_true(fp.classify_airfare_tier(15000) == "ACCEPTABLE", "6天以上 15,000 應為 ACCEPTABLE", failures)
-    assert_true(fp.classify_airfare_tier(19999) == "ACCEPTABLE", "6天以上 19,999 應為 ACCEPTABLE", failures)
-    assert_true(fp.classify_airfare_tier(20000) == "OVER_BUDGET", "6天以上 20,000 應為 OVER_BUDGET", failures)
+
+    assert_true(fp.classify_airfare_tier(5999, is_short_trip=True, is_lcc=True) == "SWEET_SPOT", "短途 5,999 應為 SWEET_SPOT", failures)
+    assert_true(fp.classify_airfare_tier(6000, is_short_trip=True, is_lcc=True) == "ACCEPTABLE", "短途 6,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(8000, is_short_trip=True, is_lcc=False) == "ACCEPTABLE", "短途 8,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(8001, is_short_trip=True, is_lcc=False) == "OVER_BUDGET", "短途 8,001 應為 OVER_BUDGET 隱藏", failures)
+
+    assert_true(fp.classify_airfare_tier(5999, is_short_trip=False, is_lcc=True) == "SWEET_SPOT", "6天+廉航 5,999 應為 SWEET_SPOT", failures)
+    assert_true(fp.classify_airfare_tier(6000, is_short_trip=False, is_lcc=True) == "ACCEPTABLE", "6天+廉航 6,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(12000, is_short_trip=False, is_lcc=True) == "ACCEPTABLE", "6天+廉航 12,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(12001, is_short_trip=False, is_lcc=True) == "OVER_BUDGET", "6天+廉航 12,001 應為 OVER_BUDGET", failures)
+
+    assert_true(fp.classify_airfare_tier(10999, is_short_trip=False, is_lcc=False) == "SWEET_SPOT", "6天+傳航 10,999 應為 SWEET_SPOT", failures)
+    assert_true(fp.classify_airfare_tier(11000, is_short_trip=False, is_lcc=False) == "ACCEPTABLE", "6天+傳航 11,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(16000, is_short_trip=False, is_lcc=False) == "ACCEPTABLE", "6天+傳航 16,000 應為 ACCEPTABLE", failures)
+    assert_true(fp.classify_airfare_tier(16001, is_short_trip=False, is_lcc=False) == "OVER_BUDGET", "6天+傳航 16,001 應為 OVER_BUDGET", failures)
     assert_true(fp.classify_airfare_tier(None) == "NOT_OPEN_YET", "None 應為 NOT_OPEN_YET", failures)
 
-    # 5a. 無票價占位卡片與短途 >8,000 過濾單元測試 (NOT_OPEN_YET / price is None / price <= 0 必剔除)
+    # 5a. 無票價占位卡片與分流上限過濾單元測試 (短途>8k / 6天+廉航>12k / 6天+傳航>16k / NOT_OPEN_YET / None / <=0 必剔除)
     mock_unpriced = [
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": 8900},
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "small_3_5", "days": 4, "flight_price_twd": 7900},
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "small_3_5", "days": 4, "flight_price_twd": 8500},
-        {"status": "NOT_OPEN_YET", "price_tier": "NOT_OPEN_YET", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": 0},
-        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "flight_price_twd": -500},
-        {"status": "SMART_TIMING", "price_tier": "SMART_TIMING", "tier": "medium_5_9", "days": 8, "flight_price_twd": None},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "medium_5_9", "days": 8, "is_lcc": True, "flight_price_twd": 11500},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "medium_5_9", "days": 8, "is_lcc": True, "flight_price_twd": 12500},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": 15500},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": 16500},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "small_3_5", "days": 4, "is_lcc": True, "flight_price_twd": 7900},
+        {"status": "OPEN", "price_tier": "ACCEPTABLE", "tier": "small_3_5", "days": 4, "is_lcc": True, "flight_price_twd": 8500},
+        {"status": "NOT_OPEN_YET", "price_tier": "NOT_OPEN_YET", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": None},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": None},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": 0},
+        {"status": "OPEN", "price_tier": "SWEET_SPOT", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": -500},
+        {"status": "SMART_TIMING", "price_tier": "SMART_TIMING", "tier": "medium_5_9", "days": 8, "is_lcc": False, "flight_price_twd": None},
     ]
     filtered_mock = fp.filter_purchasable_proposals(mock_unpriced)
     assert_true(
-        len(filtered_mock) == 2 and {x["flight_price_twd"] for x in filtered_mock} == {8900, 7900},
-        f"filter_purchasable_proposals 應嚴格剔除 NOT_OPEN_YET / None / <=0 / 短途>8000，實際：{filtered_mock}",
+        len(filtered_mock) == 3 and {x["flight_price_twd"] for x in filtered_mock} == {11500, 15500, 7900},
+        f"filter_purchasable_proposals 應嚴格剔除超分流上限與無票價卡片，實際：{filtered_mock}",
         failures,
     )
     # 防歸零保護單元測試：當本次抓到 0 張卡片而前次有有效卡片時，不可洗成 0 張
@@ -269,24 +299,21 @@ def validate_config_and_logic() -> list[str]:
         failures,
     )
 
-    # 6. 動態行李參考標籤單元測試（航空公司類型 × 天數 × 出發季節）
-    b_fs = fp.estimate_baggage_reference(is_lcc=False, days=4, depart_date="2027-04-16", tier="small_3_5")
-    assert_true("已含 23kg 託運行李 (NT$0)" in b_fs["label"] and b_fs["estimate_twd"] == 0, f"傳統航空行李標籤錯誤：{b_fs}", failures)
+    # 6. 行李資訊解析與未標示警示單元測試（ds:1 明確含託運 / 明確不含託運 / 未回傳強制警示）
+    b_inc = fp.estimate_baggage_reference(is_lcc=False, days=4, depart_date="2027-04-16", tier="small_3_5", checked_bags_included=True)
+    assert_true(b_inc["label"] == "🧳 已含免費託運行李 (NT$0)" and b_inc["estimate_twd"] == 0 and b_inc["status"] == "included", f"明確含託運行李標籤錯誤：{b_inc}", failures)
 
-    b_s_ss = fp.estimate_baggage_reference(is_lcc=True, days=4, depart_date="2027-05-14", tier="small_3_5")
-    assert_true("可免託運手提 (NT$0，加購 20kg 約 +NT$1,800)" in b_s_ss["label"] and b_s_ss["estimate_twd"] == 0, f"3-5天春夏廉航標籤錯誤：{b_s_ss}", failures)
+    b_unk = fp.estimate_baggage_reference(is_lcc=False, days=6, depart_date="2027-04-16", tier="medium_5_9", checked_bags_included=None)
+    assert_true(b_unk["label"] == "⚠️ 行李資訊未標示（請點訂票連結確認是否含託運）" and b_unk["status"] == "unknown", f"行李未知警示標籤錯誤：{b_unk}", failures)
 
-    b_s_aw = fp.estimate_baggage_reference(is_lcc=True, days=4, depart_date="2027-03-19", tier="small_3_5")
-    assert_true("秋冬建議 20kg 託運 (預估 +NT$1,800)" in b_s_aw["label"] and b_s_aw["estimate_twd"] == 1800, f"3-5天秋冬廉航標籤錯誤：{b_s_aw}", failures)
+    b_ex_s = fp.estimate_baggage_reference(is_lcc=True, days=4, depart_date="2027-05-14", tier="small_3_5", checked_bags_included=False)
+    assert_true("🎒 不含託運行李" in b_ex_s["label"] and b_ex_s["estimate_twd"] == 1800 and b_ex_s["status"] == "excluded", f"短途不含託運標籤錯誤：{b_ex_s}", failures)
 
-    b_m_ss = fp.estimate_baggage_reference(is_lcc=True, days=8, depart_date="2027-06-05", tier="medium_5_9")
-    assert_true("必備 20kg 託運 (預估 +NT$2,000)" in b_m_ss["label"] and b_m_ss["estimate_twd"] == 2000, f"5-9天春夏廉航標籤錯誤：{b_m_ss}", failures)
+    b_ex_m = fp.estimate_baggage_reference(is_lcc=True, days=8, depart_date="2027-06-05", tier="medium_5_9", checked_bags_included=False)
+    assert_true("🎒 不含託運行李" in b_ex_m["label"] and b_ex_m["estimate_twd"] == 2000 and b_ex_m["status"] == "excluded", f"中程春夏不含託運標籤錯誤：{b_ex_m}", failures)
 
-    b_m_aw = fp.estimate_baggage_reference(is_lcc=True, days=6, depart_date="2027-11-06", tier="medium_5_9")
-    assert_true("建議 25-30kg 大件託運 (預估 +NT$2,800)" in b_m_aw["label"] and b_m_aw["estimate_twd"] == 2800, f"5-9天秋冬廉航標籤錯誤：{b_m_aw}", failures)
-
-    b_l = fp.estimate_baggage_reference(is_lcc=True, days=10, depart_date="2027-09-18", tier="large_9_14")
-    assert_true("建議 25-30kg 大件託運 (預估 +NT$2,800)" in b_l["label"] and b_l["estimate_twd"] == 2800, f"9-14天廉航標籤錯誤：{b_l}", failures)
+    b_ex_l = fp.estimate_baggage_reference(is_lcc=True, days=10, depart_date="2027-09-18", tier="large_9_14", checked_bags_included=False)
+    assert_true("🎒 不含託運行李" in b_ex_l["label"] and b_ex_l["estimate_twd"] == 2800 and b_ex_l["status"] == "excluded", f"長程不含託運標籤錯誤：{b_ex_l}", failures)
 
     # 7. 日期星期格式化 & 輕旅行跳板過濾
     assert_true(
@@ -358,6 +385,7 @@ def validate_config_and_logic() -> list[str]:
         wf_txt = wf_path.read_text(encoding="utf-8")
         assert_true("5 1 * * *" in wf_txt and "0 8,16 * * *" in wf_txt, "daily_flight_check.yml cron 須設定 '5 1 * * *' 與 '0 8,16 * * *'", failures)
         assert_true("assignees:" in wf_txt and "createComment" in wf_txt, "daily_flight_check.yml 須設定 Issue assignees 與 createComment 以觸發 Gmail 通知", failures)
+        assert_true("50000" in wf_txt, "daily_flight_check.yml 須設定 Issue body 超過 50,000 字元自動截斷保護", failures)
 
     # 11. 2027-02 ~ 2027-11 3–5 天快閃全月份解禁 + 避開農曆春節初一至初五 (2/6~2/10) 與中國十一 (9/30~10/7)
     small_months_by_zone: dict[str, set[str]] = {zid: set() for zid in EXPECTED_ZONE_IDS}
@@ -411,6 +439,7 @@ def validate_outputs() -> list[str]:
     assert_true('id="zoneFilterRow"' in html_text, "index.html 缺少第一排【生活圈】篩選器", failures)
     assert_true('id="tierFilterRow"' in html_text, "index.html 缺少第二排【天數與玩法】篩選器", failures)
     assert_true('id="monthFilterRow"' in html_text, "index.html 缺少第三排【出發月份／檔期】篩選器", failures)
+    assert_true('id="airlineTypeFilterRow"' in html_text, "index.html 缺少第四排【航空公司類型】篩選器", failures)
 
     payload = json.loads(DASHBOARD_JSON_PATH.read_text(encoding="utf-8"))
     assert_true(int(payload.get("meta", {}).get("adults", 0)) == 1, "dashboard_data.json meta.adults 須為 1", failures)
@@ -440,17 +469,27 @@ def validate_outputs() -> list[str]:
 
         if raw_fare is not None and int(raw_fare) > 0:
             fare = int(raw_fare)
-            is_short = (r.get("tier") == "small_3_5") or (int(r.get("days", 0)) <= 5)
+            is_short = int(r.get("days", 0)) <= 5
+            item_is_lcc = bool(r.get("is_lcc", False))
             if is_short:
+                exp_pt = "SWEET_SPOT" if fare < 6000 else "ACCEPTABLE"
                 assert_true(
-                    fare <= 8000 and r.get("price_tier") == "SWEET_SPOT",
-                    f"違規！3–5天短途快閃 > NT$8,000 出現在預設清單：{r['route']} ({r.get('days')}天) NT${fare}",
+                    fare <= 8000 and r.get("price_tier") == exp_pt,
+                    f"違規！3–5天短途快閃分級或上限錯誤：{r['route']} ({r.get('days')}天) NT${fare} tier={r.get('price_tier')} (預期 {exp_pt})",
+                    failures,
+                )
+            elif item_is_lcc:
+                exp_pt = "SWEET_SPOT" if fare < 6000 else "ACCEPTABLE"
+                assert_true(
+                    fare <= 12000 and r.get("price_tier") == exp_pt,
+                    f"違規！6天+廉航分級或上限錯誤 (>12,000)：{r['route']} ({r.get('days')}天) NT${fare} tier={r.get('price_tier')} (預期 {exp_pt})",
                     failures,
                 )
             else:
+                exp_pt = "SWEET_SPOT" if fare < 11000 else "ACCEPTABLE"
                 assert_true(
-                    fare < 20000 and r.get("price_tier") in ("SWEET_SPOT", "ACCEPTABLE"),
-                    f"違規！>= NT$20,000 機票出現在預設清單：{r['route']} NT${fare}",
+                    fare <= 16000 and r.get("price_tier") == exp_pt,
+                    f"違規！6天+傳統航空分級或上限錯誤 (>16,000)：{r['route']} ({r.get('days')}天) NT${fare} tier={r.get('price_tier')} (預期 {exp_pt})",
                     failures,
                 )
             stops_v = r.get("stops")
@@ -683,13 +722,14 @@ def fetch_live_price_for_card(
             return pw_price, pw_src
 
     is_stopover_card = (card.get("layover_plan") or {}).get("kind") in ("single_day_tour", "single_stopover")
+    match_carrier = bool(is_stopover_card or card.get("is_full_service_alt") or (card.get("is_lcc") is False))
     price, src = _extract_min_price_via_requests(
         session,
         str(card["booking_url"]),
         max_stops=max_stops,
         max_layover_minutes=max_layover,
         expected_airline=str(card.get("airline", "")),
-        require_single_stopover=is_stopover_card,
+        require_single_stopover=match_carrier,
     )
     if price is None and not use_playwright:
         # 若 requests 無法解析，自動嘗試無頭 Playwright 純文字備援（若有安裝）

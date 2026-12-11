@@ -114,6 +114,8 @@ class FlightOption:
     per_person_price_twd: int
     bucket: str
     layover: LayoverInfo | None = None
+    checked_bags_included: bool | None = None
+    checked_bags_count: int | None = None
 
 
 @dataclass
@@ -466,31 +468,48 @@ def compute_window_overlap_hours(
 def classify_airfare_tier(
     bare_roundtrip_price_twd: int | None,
     *,
-    sweet_spot_max_twd: int = 14999,
-    hard_cap_twd: int = 20000,
     is_short_trip: bool = False,
+    is_lcc: bool = False,
+    short_trip_sweet_spot_max_twd: int = 5999,
     short_trip_hard_cap_twd: int = 8000,
+    lcc_sweet_spot_max_twd: int = 5999,
+    lcc_hard_cap_twd: int = 12000,
+    full_service_sweet_spot_max_twd: int = 10999,
+    full_service_hard_cap_twd: int = 16000,
 ) -> str:
     """
-    純來回含稅裸票價分級規則（不含行李費與當地交通費）：
+    純來回含稅裸票價分級規則（不含行李費與當地交通費；依天數 × 廉航/傳航分流）：
     - None -> NOT_OPEN_YET
-    - 短途快閃 (3–5 天，is_short_trip=True)：
-      * <= short_trip_hard_cap_twd (8,000) -> SWEET_SPOT
-      * >  short_trip_hard_cap_twd (8,000) -> OVER_BUDGET (一律過濾隱藏)
-    - 6 天以上中長程：
-      * < 15,000 -> SWEET_SPOT
-      * 15,000 ~ 19,999 -> ACCEPTABLE
-      * >= 20,000 -> OVER_BUDGET
+    - 3–5 天短途快閃 (is_short_trip=True，廉航與傳航統一)：
+      * < 6,000 (<= 5,999) -> SWEET_SPOT (🔥 破盤甜蜜價)
+      * 6,000 ~ 8,000 -> ACCEPTABLE (✅ 達標可買)
+      * > 8,000 -> OVER_BUDGET (🚫 一律過濾隱藏)
+    - 6–14 天中長程 — 廉價航空 (is_lcc=True)：
+      * < 6,000 (<= 5,999) -> SWEET_SPOT (🔥 破盤甜蜜價)
+      * 6,000 ~ 12,000 -> ACCEPTABLE (✅ 達標可買)
+      * > 12,000 -> OVER_BUDGET (🚫 一律過濾隱藏)
+    - 6–14 天中長程 — 傳統航空 (is_lcc=False)：
+      * < 11,000 (<= 10,999) -> SWEET_SPOT (🔥 破盤甜蜜價)
+      * 11,000 ~ 16,000 -> ACCEPTABLE (✅ 達標可買)
+      * > 16,000 -> OVER_BUDGET (🚫 過濾隱藏；大陸 B 類兩段式內陸線轉 SMART_TIMING)
     """
     if bare_roundtrip_price_twd is None:
         return "NOT_OPEN_YET"
     if is_short_trip:
-        if bare_roundtrip_price_twd > short_trip_hard_cap_twd:
-            return "OVER_BUDGET"
+        if bare_roundtrip_price_twd <= short_trip_sweet_spot_max_twd:
+            return "SWEET_SPOT"
+        if bare_roundtrip_price_twd <= short_trip_hard_cap_twd:
+            return "ACCEPTABLE"
+        return "OVER_BUDGET"
+    if is_lcc:
+        if bare_roundtrip_price_twd <= lcc_sweet_spot_max_twd:
+            return "SWEET_SPOT"
+        if bare_roundtrip_price_twd <= lcc_hard_cap_twd:
+            return "ACCEPTABLE"
+        return "OVER_BUDGET"
+    if bare_roundtrip_price_twd <= full_service_sweet_spot_max_twd:
         return "SWEET_SPOT"
-    if bare_roundtrip_price_twd <= sweet_spot_max_twd:
-        return "SWEET_SPOT"
-    if bare_roundtrip_price_twd < hard_cap_twd:
+    if bare_roundtrip_price_twd <= full_service_hard_cap_twd:
         return "ACCEPTABLE"
     return "OVER_BUDGET"
 
@@ -664,21 +683,31 @@ def estimate_baggage_reference(
     days: int,
     depart_date: str,
     tier: str | None = None,
+    checked_bags_included: bool | None = None,
 ) -> dict[str, Any]:
     """
-    行李費動態參考標籤（依航空公司類型 × 天數 × 出發季節，獨立列於卡片明細，絕不計入主票價）：
-    - 傳統航空：🧳 已含 23kg 託運行李 (NT$0)
-    - 廉價航空：
-      * 3–5 天（春夏 4–10 月）：🧳 可免託運手提 (NT$0，加購 20kg 約 +NT$1,800)
-      * 3–5 天（秋冬 2–3 月、11 月）：🧳 秋冬建議 20kg 託運 (預估 +NT$1,800)
-      * 5–9 天（春夏 4–10 月）：🧳 必備 20kg 託運 (預估 +NT$2,000)
-      * 5–9 天（秋冬 2–3 月、11 月）或 9–14 天長程：🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)
+    行李資訊顯示規則（優先依據 Google Flights `ds:1` 解析之實際託運行李欄位，絕不混算進主票價）：
+    - checked_bags_included is True（Google Flights 明確含免費託運）：
+      `🧳 已含免費託運行李 (NT$0)`
+    - checked_bags_included is False（Google Flights 明確不含託運）：
+      `🎒 不含託運行李（依天數／季節預估加購 +NT$1,800~2,800）`
+    - checked_bags_included is None（Google Flights 未回傳行李資訊／未知空值）：
+      強制標示 `⚠️ 行李資訊未標示（請點訂票連結確認是否含託運）`
     """
-    if not is_lcc:
+    if checked_bags_included is True:
         return {
+            "status": "included",
             "estimate_twd": 0,
-            "label": "🧳 已含 23kg 託運行李 (NT$0)",
-            "season": "full_service",
+            "label": "🧳 已含免費託運行李 (NT$0)",
+            "season": "included",
+        }
+
+    if checked_bags_included is None:
+        return {
+            "status": "unknown",
+            "estimate_twd": 0,
+            "label": "⚠️ 行李資訊未標示（請點訂票連結確認是否含託運）",
+            "season": "unknown",
         }
 
     month = date.fromisoformat(str(depart_date)).month
@@ -697,32 +726,37 @@ def estimate_baggage_reference(
     if eff_tier == "small_3_5":
         if is_spring_summer:
             return {
-                "estimate_twd": 0,
-                "label": "🧳 可免託運手提 (NT$0，加購 20kg 約 +NT$1,800)",
+                "status": "excluded",
+                "estimate_twd": 1800,
+                "label": "🎒 不含託運行李（可手提 NT$0，依春夏短途預估加購 20kg +NT$1,800）",
                 "season": season_key,
             }
         return {
+            "status": "excluded",
             "estimate_twd": 1800,
-            "label": "🧳 秋冬建議 20kg 託運 (預估 +NT$1,800)",
+            "label": "🎒 不含託運行李（依秋冬短途預估加購 20kg +NT$1,800）",
             "season": season_key,
         }
 
     if eff_tier == "medium_5_9":
         if is_spring_summer:
             return {
+                "status": "excluded",
                 "estimate_twd": 2000,
-                "label": "🧳 必備 20kg 託運 (預估 +NT$2,000)",
+                "label": "🎒 不含託運行李（依春夏中程預估加購 20kg +NT$2,000）",
                 "season": season_key,
             }
         return {
+            "status": "excluded",
             "estimate_twd": 2800,
-            "label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
+            "label": "🎒 不含託運行李（依秋冬中程預估加購 25-30kg +NT$2,800）",
             "season": season_key,
         }
 
     return {
+        "status": "excluded",
         "estimate_twd": 2800,
-        "label": "🧳 建議 25-30kg 大件託運 (預估 +NT$2,800)",
+        "label": "🎒 不含託運行李（依長程預估加購 25-30kg +NT$2,800）",
         "season": season_key,
     }
 
@@ -1192,6 +1226,24 @@ def _extract_group_flights(
                 if parsed_layovers:
                     layover_info = max(parsed_layovers, key=lambda x: x.minutes)
 
+            checked_bags_included: bool | None = None
+            checked_bags_count: int | None = None
+            bag_block = item[4] if len(item) > 4 and isinstance(item[4], list) else None
+            if bag_block:
+                raw_checked = None
+                if len(bag_block) > 5 and isinstance(bag_block[5], int):
+                    raw_checked = bag_block[5]
+                elif (
+                    len(bag_block) > 6
+                    and isinstance(bag_block[6], list)
+                    and len(bag_block[6]) > 0
+                    and isinstance(bag_block[6][0], int)
+                ):
+                    raw_checked = bag_block[6][0]
+                if raw_checked is not None:
+                    checked_bags_count = int(raw_checked)
+                    checked_bags_included = checked_bags_count >= 1
+
             options.append(
                 FlightOption(
                     airlines=airlines,
@@ -1201,6 +1253,8 @@ def _extract_group_flights(
                     per_person_price_twd=int(round(raw_price / max(1, priced_passengers))),
                     bucket=bucket,
                     layover=layover_info,
+                    checked_bags_included=checked_bags_included,
+                    checked_bags_count=checked_bags_count,
                 )
             )
         except (IndexError, TypeError, ValueError):
@@ -1531,19 +1585,35 @@ def select_representative_options(
 
 def pick_best_date_pair_result(
     pair_results: list[tuple[dict[str, Any], FetchResult]],
+    *,
+    lcc_keywords: list[str] | None = None,
+    short_trip_hard_cap_twd: int = 8000,
+    lcc_hard_cap_twd: int = 12000,
+    full_service_hard_cap_twd: int = 16000,
 ) -> tuple[dict[str, Any], FetchResult]:
     """
-    在多組切入日（例如 3–5 天快閃的 +3/+4/+5 天與週六切入日）之間，
-    挑出純來回含稅裸票價最低的一組；同價者優先直飛／轉機少／時長短。
+    在多組切入日（短途 +3/+4/+5 天、中圈五去三回 vs 四去三回、大圈連假切入日）之間，
+    優先挑出含符合預算上限航班之最低價組合；同價者優先直飛／轉機少／時長短。
     """
-    open_candidates: list[tuple[tuple[int, int, int], dict[str, Any], FetchResult]] = []
+    open_candidates: list[tuple[tuple[int, int, int, int], dict[str, Any], FetchResult]] = []
     for pair_cfg, res in pair_results:
         if res.status == "OPEN" and res.best_flight is not None:
-            bf = res.best_flight
+            opts = res.all_options or [res.best_flight]
+            pair_days = int(pair_cfg.get("days", 6))
+            is_short = pair_days <= 5
+            in_budget_opts: list[FlightOption] = []
+            if lcc_keywords is not None:
+                for o in opts:
+                    o_lcc = is_lcc_airline(o.airlines, lcc_keywords)
+                    o_cap = short_trip_hard_cap_twd if is_short else (lcc_hard_cap_twd if o_lcc else full_service_hard_cap_twd)
+                    if o.per_person_price_twd <= o_cap:
+                        in_budget_opts.append(o)
+            ref_opt = in_budget_opts[0] if in_budget_opts else res.best_flight
             rank_key = (
-                bf.per_person_price_twd,
-                bf.stops,
-                bf.duration_minutes if bf.duration_minutes is not None else 99999,
+                0 if (in_budget_opts or lcc_keywords is None) else 1,
+                ref_opt.per_person_price_twd,
+                ref_opt.stops,
+                ref_opt.duration_minutes if ref_opt.duration_minutes is not None else 99999,
             )
             open_candidates.append((rank_key, pair_cfg, res))
 
@@ -1598,18 +1668,22 @@ def select_valid_roundtrip_candidates(
     long_max_h: float = 28.0,
     other_max_h: float = 4.5,
     lcc_keywords: list[str] | None = None,
+    lcc_hard_cap_twd: int | None = None,
+    full_service_hard_cap_twd: int | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """
     對所有候選去程航班執行「最多 1 次轉機 ＋ 單向長轉機 Day Tour（>6h 且另一趟 <=4.5h）」檢核：
     - 若最便宜航班雙向皆 >6h 或另一趟 >4.5h，記錄剔除原因並自動往後尋找下一個符合規則之航班，避免航線空白。
     - 若主選為去程長轉機 Day Tour，額外挑選 1 筆預算內順暢/直飛備選方便比較。
-    - 若主選為廉價航空 (LCC) 且提供 lcc_keywords，額外挑選 1 筆預算內最便宜且符合轉機規則之傳統航空 (Full-Service) 代表，
-      確保前端「✈️ 傳統航空（含23kg託運）」篩選器完整呈現華航／星宇／長榮／日航／國泰等實價。
+    - 若主選為廉價航空 (LCC) 且提供 lcc_keywords，額外挑選 1 筆預算內（<= full_service_hard_cap_twd）最便宜且合規之傳統航空代表，
+      確保前端「✈️ 傳統航空」篩選器完整呈現華航／星宇／長榮／日航／國泰等實價。
     回傳 (accepted_candidates, rejection_reasons)。
     """
     accepted: list[dict[str, Any]] = []
     rejections: list[str] = []
     long_min_mins = int(round(long_min_h * 60))
+    eff_lcc_cap = lcc_hard_cap_twd if lcc_hard_cap_twd is not None else hard_cap_twd
+    eff_fs_cap = full_service_hard_cap_twd if full_service_hard_cap_twd is not None else hard_cap_twd
 
     primary: dict[str, Any] | None = None
     for idx, bf in enumerate(all_options):
@@ -1700,7 +1774,12 @@ def select_valid_roundtrip_candidates(
         for idx, opt in enumerate(all_options):
             if idx <= primary["opt_idx"]:
                 continue
-            if opt.per_person_price_twd >= hard_cap_twd:
+            opt_cap = (
+                eff_lcc_cap
+                if (lcc_keywords and is_lcc_airline(opt.airlines, lcc_keywords))
+                else eff_fs_cap
+            )
+            if opt.per_person_price_twd > opt_cap:
                 continue
             o_mins = opt.layover.minutes if (opt.stops >= 1 and opt.layover is not None) else 0
             if opt.stops == 0 or (o_mins > 0 and o_mins <= int(round(other_max_h * 60))):
@@ -1721,13 +1800,13 @@ def select_valid_roundtrip_candidates(
                 )
                 break
 
-    # 若主選為廉價航空且尚未收錄傳統航空，額外挑選 1 筆預算內最便宜且合規的傳統航空 (is_lcc=False) 供雙軌比價與前端篩選
+    # 若主選為廉價航空且尚未收錄傳統航空，額外挑選 1 筆預算內 (<= eff_fs_cap) 最便宜且合規的傳統航空 (is_lcc=False) 供雙軌比價與前端篩選
     if lcc_keywords and all(is_lcc_airline(c["flight"].airlines, lcc_keywords) for c in accepted):
         used_indices = {int(c["opt_idx"]) for c in accepted}
         for idx, opt in enumerate(all_options):
             if idx in used_indices:
                 continue
-            if opt.per_person_price_twd >= hard_cap_twd:
+            if opt.per_person_price_twd > eff_fs_cap:
                 continue
             if is_lcc_airline(opt.airlines, lcc_keywords):
                 continue
@@ -1927,6 +2006,7 @@ def evaluate_open_jaw(
                 "return_booking_url": "",
                 "price_source": "google_flights_multicity",
                 "layover_plan": lplan,
+                "checked_bags_included": bf.checked_bags_included,
             }
 
     if not allow_oneway_fallback:
@@ -1942,6 +2022,7 @@ def evaluate_open_jaw(
             "return_booking_url": "",
             "price_source": "google_flights_multicity",
             "layover_plan": empty_plan,
+            "checked_bags_included": None,
         }
 
     ow_out = client.query(trip="one-way", legs=[(depart_date, origin, entry_code)], max_stops=max_stops)
@@ -2066,6 +2147,13 @@ def evaluate_open_jaw(
                 max_stops_override=max_stops,
                 per_leg_max_layover=[int(round(other_max_h * 60))],
             )
+    if b_out.checked_bags_included is True and b_back.checked_bags_included is True:
+        oj_checked_bags: bool | None = True
+    elif b_out.checked_bags_included is False or b_back.checked_bags_included is False:
+        oj_checked_bags = False
+    else:
+        oj_checked_bags = None
+
     return {
         "status": "OPEN",
         "flight_price_twd": total_p,
@@ -2078,6 +2166,7 @@ def evaluate_open_jaw(
         "return_booking_url": ret_url,
         "price_source": "oneway_sum",
         "layover_plan": lplan,
+        "checked_bags_included": oj_checked_bags,
     }
 
 
@@ -2198,13 +2287,16 @@ def filter_purchasable_proposals(
     proposals: list[dict[str, Any]],
     *,
     short_trip_hard_cap_twd: int = 8000,
-    hard_cap_twd: int = 20000,
+    lcc_hard_cap_twd: int = 12000,
+    full_service_hard_cap_twd: int = 16000,
+    hard_cap_twd: int | None = None,
 ) -> list[dict[str, Any]]:
     """
     嚴格過濾掉所有未抓到實際票價之占位卡片（NOT_OPEN_YET、flight_price_twd is None 或 <= 0）
-    與超預算項目（3–5天短途快閃 > NT$8,000、6天以上 >= NT$20,000），
-    確保 dashboard_data.json 與 index.html 僅保留有實際可購買票價的方案。
+    與超預算項目（3–5天短途快閃 > NT$8,000、6–14天廉航 > NT$12,000、6–14天傳統航空 > NT$16,000），
+    確保 dashboard_data.json 與 index.html 僅保留符合最新門檻之實際可購買方案。
     """
+    eff_fs_cap = full_service_hard_cap_twd if hard_cap_twd is None else min(full_service_hard_cap_twd, hard_cap_twd)
     cleaned: list[dict[str, Any]] = []
     for r in proposals:
         if r.get("status") == "NOT_OPEN_YET" or r.get("price_tier") == "NOT_OPEN_YET":
@@ -2226,10 +2318,14 @@ def filter_purchasable_proposals(
             is_short = days_val <= 5
         else:
             is_short = r.get("tier") == "small_3_5"
-        if is_short and price_val > short_trip_hard_cap_twd:
-            continue
-        if (not is_short) and price_val >= hard_cap_twd:
-            continue
+        if is_short:
+            if price_val > short_trip_hard_cap_twd:
+                continue
+        else:
+            item_is_lcc = bool(r.get("is_lcc", False))
+            cap_val = lcc_hard_cap_twd if item_is_lcc else eff_fs_cap
+            if price_val > cap_val:
+                continue
         cleaned.append(r)
     return cleaned
 
@@ -2239,7 +2335,9 @@ def guard_against_empty_scrape(
     prev_proposals: list[dict[str, Any]],
     *,
     short_trip_hard_cap_twd: int = 8000,
-    hard_cap_twd: int = 20000,
+    lcc_hard_cap_twd: int = 12000,
+    full_service_hard_cap_twd: int = 16000,
+    hard_cap_twd: int | None = None,
     min_prev_baseline: int = 20,
     min_keep_ratio: float = 0.15,
     min_floor: int = 5,
@@ -2252,11 +2350,15 @@ def guard_against_empty_scrape(
     clean_new = filter_purchasable_proposals(
         new_proposals,
         short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+        lcc_hard_cap_twd=lcc_hard_cap_twd,
+        full_service_hard_cap_twd=full_service_hard_cap_twd,
         hard_cap_twd=hard_cap_twd,
     )
     clean_prev = filter_purchasable_proposals(
         prev_proposals,
         short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+        lcc_hard_cap_twd=lcc_hard_cap_twd,
+        full_service_hard_cap_twd=full_service_hard_cap_twd,
         hard_cap_twd=hard_cap_twd,
     )
     if not clean_prev:
@@ -2307,12 +2409,18 @@ def guard_against_empty_scrape(
 def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None:
     meta = payload["meta"]
     summary = payload["summary"]
-    items = filter_purchasable_proposals(payload["proposals"])
+    short_cap = int(meta.get("short_trip_hard_cap_twd", 8000))
+    lcc_cap = int(meta.get("lcc_hard_cap_twd", 12000))
+    fs_cap = int(meta.get("full_service_hard_cap_twd", 16000))
+    items = filter_purchasable_proposals(
+        payload["proposals"],
+        short_trip_hard_cap_twd=short_cap,
+        lcc_hard_cap_twd=lcc_cap,
+        full_service_hard_cap_twd=fs_cap,
+    )
     health = payload.get("audit_health") or {}
     flash_deals = payload.get("new_flash_deals") or []
     promo_deals = payload.get("promo_airport_deals") or []
-    short_cap = int(meta.get("short_trip_hard_cap_twd", 8000))
-    hard_cap = int(meta.get("hard_cap_twd", 20000))
 
     sweet = [r for r in items if r["price_tier"] == "SWEET_SPOT"]
     acceptable = [r for r in items if r["price_tier"] == "ACCEPTABLE"]
@@ -2324,14 +2432,14 @@ def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None
     if health.get("summary_text"):
         lines.append(f"- **自動對帳健康度**：{health['summary_text']}")
     lines.append(
-        "- **純來回機票主價格分級（行李與當地交通獨立參考）**："
-        f"短途快閃 (3–5天) 硬上限 `<= NT${short_cap:,}`（`> NT${short_cap:,}` 一律隱藏）｜ "
-        f"6天以上 `< NT$15,000` = 🔥 `SWEET_SPOT` ｜ `NT$15,000~{hard_cap - 1:,}` = `ACCEPTABLE` ｜ "
-        f"`>= NT${hard_cap:,}` 與尚未開賣 (`NOT_OPEN_YET`) 一律過濾隱藏"
+        "- **純來回機票主價格分級（廉航 vs 傳航分流；行李與當地交通獨立列示）**："
+        f"3–5天短途 `<6,000` 破盤 / `6,000~{short_cap:,}` 可買 / `>{short_cap:,}` 隱藏 ｜ "
+        f"6–14天廉航 `<6,000` 破盤 / `6,000~{lcc_cap:,}` 可買 / `>{lcc_cap:,}` 隱藏 ｜ "
+        f"6–14天傳航 `<11,000` 破盤 / `11,000~{fs_cap:,}` 可買 / `>{fs_cap:,}` 隱藏"
     )
     lines.append(
-        f"- **本次統計**：🔥 甜蜜價 `{summary['sweet_spot_count']}` 筆 ｜ "
-        f"✅ 可接受 `<2萬` `{summary['acceptable_count']}` 筆 ｜ "
+        f"- **本次統計**：🔥 破盤甜蜜價 `{summary['sweet_spot_count']}` 筆 ｜ "
+        f"✅ 達標可買 `{summary['acceptable_count']}` 筆 ｜ "
         f"📆 跨週錨點延伸 `{summary.get('anchor_extended_count', 0)}` 筆 ｜ "
         f"🏙️ 單向長轉機 Day Tour `{summary.get('single_day_tour_count', 0)}` 筆 ｜ "
         f"✨ 黃金 A進B出 `{summary['open_jaw_count']}` 筆 ｜ "
@@ -2351,7 +2459,7 @@ def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None
         lines.append("")
 
     if flash_deals:
-        lines.append("## 🚨 全新破盤甜蜜價警報（< NT$13,000）")
+        lines.append("## 🚨 全新破盤甜蜜價警報（廉航 < NT$6,000 ／ 傳統航空 < NT$11,000）")
         lines.append("")
         for fd in flash_deals[:10]:
             lv_s = f"｜{fd['layover_tag']}" if fd.get("layover_tag") else ""
@@ -2361,10 +2469,10 @@ def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None
             )
         lines.append("")
 
-    lines.append("## 🔥 甜蜜價精選（短途 <= NT$8,000 ｜ 6天以上 < NT$15,000，低價優先置頂）")
+    lines.append("## 🔥 破盤甜蜜價精選（短途 & 廉航 < NT$6,000 ｜ 6天+傳航 < NT$11,000）")
     lines.append("")
     if sweet:
-        lines.append("| 生活圈 | 日期 / 天數 | 出發/航線 | **純來回裸票** | 行李動態參考 | 當地交通參考 | 航司 / 轉機標籤 |")
+        lines.append("| 生活圈 | 日期 / 天數 | 出發/航線 | **純來回裸票** | 行李資訊 | 當地交通參考 | 航司 / 轉機標籤 |")
         lines.append("| --- | :---: | :---: | ---: | --- | --- | --- |")
         for r in sorted(sweet, key=lambda x: x["flight_price_twd"]):
             ref_txt = f"約 NT${r['local_transport_ref_twd']:,}" if r["local_transport_ref_twd"] > 0 else "NT$0"
@@ -2375,13 +2483,13 @@ def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None
                 f"**NT${r['flight_price_twd']:,}** | {r['baggage_label']} | {ref_txt} | {air_txt} |"
             )
     else:
-        lines.append("> 本次尚無低於甜蜜價門檻之方案。")
+        lines.append("> 本次尚無低於破盤甜蜜價門檻之方案。")
     lines.append("")
 
-    lines.append("## ✅ 可接受票價（6天以上 NT$15,000 ~ 19,999）")
+    lines.append("## ✅ 達標可買方案（短途 <=8千 ｜ 6天+廉航 <=1.2萬・傳航 <=1.6萬）")
     lines.append("")
     if acceptable:
-        lines.append("| 生活圈 | 日期 / 天數 | 航線 | **純來回裸票** | 行李動態參考 | 當地交通參考 | 航司 / 轉機標籤 |")
+        lines.append("| 生活圈 | 日期 / 天數 | 航線 | **純來回裸票** | 行李資訊 | 當地交通參考 | 航司 / 轉機標籤 |")
         lines.append("| --- | :---: | :---: | ---: | --- | --- | --- |")
         for r in sorted(acceptable, key=lambda x: x["flight_price_twd"]):
             ref_txt = f"約 NT${r['local_transport_ref_twd']:,}" if r["local_transport_ref_twd"] > 0 else "NT$0"
@@ -2392,7 +2500,7 @@ def generate_daily_digest(*, payload: dict[str, Any], digest_path: Path) -> None
                 f"**NT${r['flight_price_twd']:,}** | {r['baggage_label']} | {ref_txt} | {air_txt} |"
             )
     else:
-        lines.append("> 本次無 15,000 ~ 19,999 區間方案。")
+        lines.append("> 本次無達標可買區間方案。")
     lines.append("")
     digest_path.write_text("\n".join(lines), encoding="utf-8")
 
@@ -2460,6 +2568,13 @@ def _resolve_zone_airports(
         airports_to_query.extend(zone.get("peripheral_airports", []))
 
     for h_ap in zone.get("hub_airports", []):
+        # 解鎖關西大阪 (KIX) 與東京 (TYO, TPE+TSA) 納入 3–5 天短途快閃直飛比價（進市區 0.6h，當地交通參考 NT$0）
+        if tier_key == "small_3_5" and h_ap.get("short_trip_direct"):
+            short_ap = dict(h_ap)
+            short_ap["one_way_transit_hours"] = float(h_ap.get("short_trip_one_way_transit_hours", 0.6))
+            short_ap["role"] = "core"
+            airports_to_query.append(short_ap)
+            continue
         ow_h = float(h_ap.get("one_way_transit_hours", 99.0))
         if should_reject_short_trip_hub(
             days=days,
@@ -2509,9 +2624,12 @@ def _emit_roundtrip_cards(
     dep_origin: str,
     res: FetchResult,
     zone_max_stops: int,
-    sweet_spot_max: int,
+    short_trip_sweet_spot_max_twd: int,
     short_trip_hard_cap_twd: int,
-    hard_cap_twd: int,
+    lcc_sweet_spot_max_twd: int,
+    lcc_hard_cap_twd: int,
+    full_service_sweet_spot_max_twd: int,
+    full_service_hard_cap_twd: int,
     lcc_keywords: list[str],
     class_b_airports: set[str],
     china_fare_tip: str,
@@ -2549,7 +2667,9 @@ def _emit_roundtrip_cards(
         if tier_label in ("3–5天快閃", "small_3_5"):
             tier_label = "5–9天深度多點" if tier_key == "medium_5_9" else "9–14天大縱走"
         win_name = re.sub(r"\d+天", f"{trip_days}天", win_name)
-    effective_cap = (short_trip_hard_cap_twd + 1) if is_short_trip else hard_cap_twd
+    eff_lcc_cap = short_trip_hard_cap_twd if is_short_trip else lcc_hard_cap_twd
+    eff_fs_cap = short_trip_hard_cap_twd if is_short_trip else full_service_hard_cap_twd
+    effective_cap = max(eff_lcc_cap, eff_fs_cap)
     origin_badge = "[TSA 松山出發]" if dep_origin == "TSA" else "[TPE 桃園出發]"
     ref_twd, ref_label = resolve_local_transport_ref(ap, tier_key)
     radius_note = zone.get("radius_notes", {}).get(tier_key, zone.get("subtitle", ""))
@@ -2578,6 +2698,8 @@ def _emit_roundtrip_cards(
         long_max_h=long_layover_max_h,
         other_max_h=other_max_h,
         lcc_keywords=lcc_keywords,
+        lcc_hard_cap_twd=eff_lcc_cap,
+        full_service_hard_cap_twd=eff_fs_cap,
     )
     for reason in rej_reasons:
         layover_rejected.append(
@@ -2611,14 +2733,19 @@ def _emit_roundtrip_cards(
             days=trip_days,
             depart_date=use_depart,
             tier=tier_key,
+            checked_bags_included=bf.checked_bags_included,
         )
         bare_fare = bf.per_person_price_twd
         price_tier = classify_airfare_tier(
             bare_fare,
-            sweet_spot_max_twd=sweet_spot_max,
-            hard_cap_twd=hard_cap_twd,
             is_short_trip=is_short_trip,
+            is_lcc=lcc,
+            short_trip_sweet_spot_max_twd=short_trip_sweet_spot_max_twd,
             short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+            lcc_sweet_spot_max_twd=lcc_sweet_spot_max_twd,
+            lcc_hard_cap_twd=lcc_hard_cap_twd,
+            full_service_sweet_spot_max_twd=full_service_sweet_spot_max_twd,
+            full_service_hard_cap_twd=full_service_hard_cap_twd,
         )
 
         # 6 天以上大陸 B 類兩段式內陸線若遠期全價 >= NT$20,000 -> 收集最低遠期參考價轉智慧買點卡片；
@@ -2752,6 +2879,7 @@ def _emit_roundtrip_cards(
             "visible_default": visible,
             "airline": " / ".join(bf.airlines),
             "is_lcc": lcc,
+            "is_full_service_alt": bool(cand.get("is_full_service_alt", False)),
             "stops": bf.stops,
             "flight_duration": format_duration(bf.duration_minutes),
             "layover_tag": lplan["tag"],
@@ -2759,6 +2887,7 @@ def _emit_roundtrip_cards(
             "layover_plan": lplan,
             "flight_price_twd": bare_fare,
             "main_price_twd": bare_fare,
+            "baggage_status": bag_ref["status"],
             "baggage_estimate_twd": bag_ref["estimate_twd"],
             "baggage_label": bag_ref["label"],
             "local_transport_ref_twd": ref_twd,
@@ -2785,7 +2914,12 @@ def _emit_roundtrip_cards(
             )
         else:
             over_budget_hidden.append(item)
-            cap_lbl = f"> NT${short_trip_hard_cap_twd:,} 短途快閃上限" if is_short_trip else f">= NT${hard_cap_twd:,}"
+            if is_short_trip:
+                cap_lbl = f"> NT${short_trip_hard_cap_twd:,} 短途快閃上限"
+            elif lcc:
+                cap_lbl = f"> NT${lcc_hard_cap_twd:,} 廉航上限"
+            else:
+                cap_lbl = f"> NT${full_service_hard_cap_twd:,} 傳統航空上限"
             print(
                 f"    🚫 {dep_origin}-{code} ({ap['name']}) {use_travel_dates_short}: OVER_BUDGET NT${bare_fare:,} ({cap_lbl} 已隱藏)"
             )
@@ -2866,10 +3000,17 @@ def main() -> int:
     windows: list[dict[str, Any]] = cfg.get("windows", [])
 
     origin = str(defaults.get("origin", "TPE"))
-    sweet_spot_max = int(rules.get("sweet_spot_max_twd", 14999))
-    flash_deal_alert_twd = int(rules.get("flash_deal_alert_twd", 13000))
+    short_trip_sweet_spot_max_twd = int(rules.get("short_trip_sweet_spot_max_twd", 5999))
     short_trip_hard_cap_twd = int(rules.get("short_trip_hard_cap_twd", 8000))
-    hard_cap_twd = int(rules.get("hard_cap_twd", 20000))
+    lcc_sweet_spot_max_twd = int(rules.get("lcc_sweet_spot_max_twd", 5999))
+    lcc_hard_cap_twd = int(rules.get("lcc_hard_cap_twd", 12000))
+    full_service_sweet_spot_max_twd = int(rules.get("full_service_sweet_spot_max_twd", 10999))
+    full_service_hard_cap_twd = int(rules.get("full_service_hard_cap_twd", 16000))
+    flash_deal_lcc_twd = int(rules.get("flash_deal_lcc_twd", 6000))
+    flash_deal_fs_twd = int(rules.get("flash_deal_full_service_twd", 11000))
+    sweet_spot_max = int(rules.get("sweet_spot_max_twd", full_service_sweet_spot_max_twd))
+    flash_deal_alert_twd = int(rules.get("flash_deal_alert_twd", flash_deal_fs_twd))
+    hard_cap_twd = int(rules.get("hard_cap_twd", full_service_hard_cap_twd))
     audit_max_diff_twd = int(rules.get("audit_max_diff_twd", 500))
     tsa_premium_twd = int(rules.get("tsa_convenience_premium_twd", 1000))
     short_max_days = int(rules.get("short_trip_max_days", 4))
@@ -2878,7 +3019,7 @@ def main() -> int:
 
     promo_alert_airports: dict[str, int] = {
         str(k).upper(): int(v)
-        for k, v in (rules.get("promo_alert_airports") or {"YGJ": 13500, "CTS": 13500}).items()
+        for k, v in (rules.get("promo_alert_airports") or {"YGJ": 12000, "CTS": 12000}).items()
     }
 
     anchor_cfg = rules.get("anchor_extension", {})
@@ -2886,7 +3027,8 @@ def main() -> int:
     flash_offsets: list[int] = [int(x) for x in (anchor_cfg.get("short_flash_offsets_days") or [3, 4, 5])]
     ext_week_offset = int(anchor_cfg.get("extend_week_offset_days", 7))
     ext_flash_plus = int(anchor_cfg.get("extend_flash_plus_days", 7))
-    anchor_trigger_max_twd = int(anchor_cfg.get("trigger_max_price_twd", hard_cap_twd - 1))
+    anchor_trigger_lcc_twd = int(anchor_cfg.get("trigger_max_lcc_twd", lcc_hard_cap_twd))
+    anchor_trigger_fs_twd = int(anchor_cfg.get("trigger_max_full_service_twd", full_service_hard_cap_twd))
 
     cny_blackout = rules.get("lunar_new_year_blackout", {"start": "2027-02-06", "end": "2027-02-10"})
     cn_blackout = rules.get("china_blackout", {"start": "2027-09-30", "end": "2027-10-07"})
@@ -2920,9 +3062,9 @@ def main() -> int:
     print("=" * 88)
     print(f"2027 七大生活圈 × 彈性天數機票追蹤系統 ({run_timestamp})")
     print(
-        f"基準：成人 {defaults['adults']} 位來回含稅裸票 ｜ 短途快閃 <=NT${short_trip_hard_cap_twd:,} ｜ "
-        f"6天以上 <NT${hard_cap_twd:,} ｜ max_stops={defaults['max_stops']} ｜ "
-        f"單向長轉機 >{long_layover_min_h:g}h + 另一趟 <={other_max_h:g}h"
+        f"基準：成人 {defaults['adults']} 位來回含稅裸票 ｜ 短途 <=NT${short_trip_hard_cap_twd:,} (<6千破盤) ｜ "
+        f"6天+廉航 <=NT${lcc_hard_cap_twd:,} (<6千破盤) ｜ 6天+傳航 <=NT${full_service_hard_cap_twd:,} (<1.1萬破盤) ｜ "
+        f"max_stops={defaults['max_stops']}"
     )
     print("=" * 88)
 
@@ -3056,10 +3198,23 @@ def main() -> int:
                             pair_results.append((dp, r_dp))
                         if not pair_results:
                             continue
-                        chosen_pair, res = pick_best_date_pair_result(pair_results)
+                        chosen_pair, res = pick_best_date_pair_result(
+                            pair_results,
+                            lcc_keywords=lcc_keywords,
+                            short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                            lcc_hard_cap_twd=lcc_hard_cap_twd,
+                            full_service_hard_cap_twd=full_service_hard_cap_twd,
+                        )
                         if res.status != "OPEN" or res.best_flight is None:
                             continue
-                        if res.best_flight.per_person_price_twd > anchor_trigger_max_twd:
+                        # 收緊低價去程錨點延伸條件：僅當去程符合門檻（廉航 <= 12,000 或 傳航 <= 16,000）才延伸查詢跨週長天數
+                        p_opts = res.all_options or [res.best_flight]
+                        qualifies_anchor = any(
+                            o.per_person_price_twd
+                            <= (anchor_trigger_lcc_twd if is_lcc_airline(o.airlines, lcc_keywords) else anchor_trigger_fs_twd)
+                            for o in p_opts
+                        )
+                        if not qualifies_anchor:
                             continue
                         ext_pairs = build_anchor_extension_pairs(
                             str(chosen_pair["depart"]),
@@ -3244,11 +3399,35 @@ def main() -> int:
                         short_pr = [(dp, r) for dp, r in pair_results if int(dp.get("days", days)) <= 5]
                         six_plus_pr = [(dp, r) for dp, r in pair_results if int(dp.get("days", days)) >= 6]
                         if short_pr:
-                            selected_buckets.append(pick_best_date_pair_result(short_pr))
+                            selected_buckets.append(
+                                pick_best_date_pair_result(
+                                    short_pr,
+                                    lcc_keywords=lcc_keywords,
+                                    short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                                    lcc_hard_cap_twd=lcc_hard_cap_twd,
+                                    full_service_hard_cap_twd=full_service_hard_cap_twd,
+                                )
+                            )
                         if six_plus_pr:
-                            selected_buckets.append(pick_best_date_pair_result(six_plus_pr))
+                            selected_buckets.append(
+                                pick_best_date_pair_result(
+                                    six_plus_pr,
+                                    lcc_keywords=lcc_keywords,
+                                    short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                                    lcc_hard_cap_twd=lcc_hard_cap_twd,
+                                    full_service_hard_cap_twd=full_service_hard_cap_twd,
+                                )
+                            )
                     else:
-                        selected_buckets.append(pick_best_date_pair_result(pair_results))
+                        selected_buckets.append(
+                            pick_best_date_pair_result(
+                                pair_results,
+                                lcc_keywords=lcc_keywords,
+                                short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                                lcc_hard_cap_twd=lcc_hard_cap_twd,
+                                full_service_hard_cap_twd=full_service_hard_cap_twd,
+                            )
+                        )
 
                     for chosen_pair, res in selected_buckets:
                         if not first_unopen_url:
@@ -3290,9 +3469,12 @@ def main() -> int:
                             dep_origin=dep_origin,
                             res=res,
                             zone_max_stops=zone_max_stops,
-                            sweet_spot_max=sweet_spot_max,
+                            short_trip_sweet_spot_max_twd=short_trip_sweet_spot_max_twd,
                             short_trip_hard_cap_twd=short_trip_hard_cap_twd,
-                            hard_cap_twd=hard_cap_twd,
+                            lcc_sweet_spot_max_twd=lcc_sweet_spot_max_twd,
+                            lcc_hard_cap_twd=lcc_hard_cap_twd,
+                            full_service_sweet_spot_max_twd=full_service_sweet_spot_max_twd,
+                            full_service_hard_cap_twd=full_service_hard_cap_twd,
                             lcc_keywords=lcc_keywords,
                             class_b_airports=class_b_airports,
                             china_fare_tip=china_fare_tip,
@@ -3444,8 +3626,12 @@ def main() -> int:
                             best_oj_pair = (dp, oj_cand)
                         else:
                             cur_best_oj = best_oj_pair[1]
-                            cand_key = (int(oj_cand["flight_price_twd"]), int(oj_cand.get("stops") or 0))
-                            best_key = (int(cur_best_oj["flight_price_twd"]), int(cur_best_oj.get("stops") or 0))
+                            cand_days = int(dp.get("days", days))
+                            best_days = int(best_oj_pair[0].get("days", days))
+                            cand_cap = short_trip_hard_cap_twd if cand_days <= 5 else (lcc_hard_cap_twd if oj_cand["is_lcc"] else full_service_hard_cap_twd)
+                            best_cap = short_trip_hard_cap_twd if best_days <= 5 else (lcc_hard_cap_twd if cur_best_oj["is_lcc"] else full_service_hard_cap_twd)
+                            cand_key = (0 if int(oj_cand["flight_price_twd"]) <= cand_cap else 1, int(oj_cand["flight_price_twd"]), int(oj_cand.get("stops") or 0))
+                            best_key = (0 if int(cur_best_oj["flight_price_twd"]) <= best_cap else 1, int(cur_best_oj["flight_price_twd"]), int(cur_best_oj.get("stops") or 0))
                             if cand_key < best_key:
                                 best_oj_pair = (dp, oj_cand)
 
@@ -3463,13 +3649,18 @@ def main() -> int:
                         days=oj_days,
                         depart_date=oj_depart,
                         tier=tier_key,
+                        checked_bags_included=oj.get("checked_bags_included"),
                     )
                     price_tier = classify_airfare_tier(
                         bare_fare,
-                        sweet_spot_max_twd=sweet_spot_max,
-                        hard_cap_twd=hard_cap_twd,
                         is_short_trip=(oj_days <= 5),
+                        is_lcc=bool(oj["is_lcc"]),
+                        short_trip_sweet_spot_max_twd=short_trip_sweet_spot_max_twd,
                         short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                        lcc_sweet_spot_max_twd=lcc_sweet_spot_max_twd,
+                        lcc_hard_cap_twd=lcc_hard_cap_twd,
+                        full_service_sweet_spot_max_twd=full_service_sweet_spot_max_twd,
+                        full_service_hard_cap_twd=full_service_hard_cap_twd,
                     )
                     visible = price_tier != "OVER_BUDGET"
                     lplan = oj["layover_plan"]
@@ -3519,6 +3710,7 @@ def main() -> int:
                         "layover_plan": lplan,
                         "flight_price_twd": bare_fare,
                         "main_price_twd": bare_fare,
+                        "baggage_status": bag_ref["status"],
                         "baggage_estimate_twd": bag_ref["estimate_twd"],
                         "baggage_label": bag_ref["label"],
                         "local_transport_ref_twd": ref_twd,
@@ -3599,9 +3791,12 @@ def main() -> int:
                 dep_origin=dep_origin,
                 res=res,
                 zone_max_stops=zone_max_stops,
-                sweet_spot_max=sweet_spot_max,
+                short_trip_sweet_spot_max_twd=short_trip_sweet_spot_max_twd,
                 short_trip_hard_cap_twd=short_trip_hard_cap_twd,
-                hard_cap_twd=hard_cap_twd,
+                lcc_sweet_spot_max_twd=lcc_sweet_spot_max_twd,
+                lcc_hard_cap_twd=lcc_hard_cap_twd,
+                full_service_sweet_spot_max_twd=full_service_sweet_spot_max_twd,
+                full_service_hard_cap_twd=full_service_hard_cap_twd,
                 lcc_keywords=lcc_keywords,
                 class_b_airports=class_b_airports,
                 china_fare_tip=china_fare_tip,
@@ -3638,7 +3833,8 @@ def main() -> int:
         visible_proposals,
         prev_dashboard_proposals,
         short_trip_hard_cap_twd=short_trip_hard_cap_twd,
-        hard_cap_twd=hard_cap_twd,
+        lcc_hard_cap_twd=lcc_hard_cap_twd,
+        full_service_hard_cap_twd=full_service_hard_cap_twd,
     )
     if scrape_guard_warning:
         print(f"\n[防歸零保護] {scrape_guard_warning}", file=sys.stderr)
@@ -3646,13 +3842,14 @@ def main() -> int:
     # 套用「松山出發省去桃園交通與提早報到時間，實際更划算」自動比價附註
     apply_tsa_advantage_notes(visible_proposals, premium_threshold_twd=tsa_premium_twd)
 
-    # 偵測全新破盤甜蜜價 (< NT$13,000) 與米子 YGJ / 新千歲 CTS 促銷價，供非 09:05 班次防吵快報使用
+    # 偵測全新破盤甜蜜價（廉航 < NT$6,000 或 傳統航空 < NT$11,000）與米子 YGJ / 新千歲 CTS 促銷價，供非 09:05 班次防吵快報使用
     new_flash_deals: list[dict[str, Any]] = []
     promo_airport_deals: list[dict[str, Any]] = []
     for r in visible_proposals:
         if r.get("status") != "OPEN" or r.get("flight_price_twd") is None:
             continue
         price = int(r["flight_price_twd"])
+        item_is_lcc = bool(r.get("is_lcc", False))
         key = (str(r["window_id"]), str(r["route"]), str(r["depart_date"]), str(r["return_date"]))
         prev_price = prev_min_prices.get(key)
         is_new_or_drop = prev_price is None or price < prev_price - 200
@@ -3667,11 +3864,13 @@ def main() -> int:
             "flight_price_twd": price,
             "previous_min_twd": prev_price,
             "airline": r["airline"],
+            "is_lcc": item_is_lcc,
             "layover_tag": r.get("layover_tag", ""),
             "baggage_label": r["baggage_label"],
             "booking_url": r["booking_url"],
         }
-        if price < flash_deal_alert_twd and is_new_or_drop:
+        flash_thresh = flash_deal_lcc_twd if item_is_lcc else flash_deal_fs_twd
+        if price < flash_thresh and is_new_or_drop:
             new_flash_deals.append(deal_record)
 
         ent_ap = str(r.get("entry_airport", "")).upper()
@@ -3705,9 +3904,16 @@ def main() -> int:
             "max_layover_minutes": max_layover_minutes,
             "long_layover_min_hours": long_layover_min_h,
             "other_direction_max_hours": other_max_h,
+            "short_trip_sweet_spot_max_twd": short_trip_sweet_spot_max_twd,
+            "short_trip_hard_cap_twd": short_trip_hard_cap_twd,
+            "lcc_sweet_spot_max_twd": lcc_sweet_spot_max_twd,
+            "lcc_hard_cap_twd": lcc_hard_cap_twd,
+            "full_service_sweet_spot_max_twd": full_service_sweet_spot_max_twd,
+            "full_service_hard_cap_twd": full_service_hard_cap_twd,
+            "flash_deal_lcc_twd": flash_deal_lcc_twd,
+            "flash_deal_full_service_twd": flash_deal_fs_twd,
             "sweet_spot_max_twd": sweet_spot_max,
             "flash_deal_alert_twd": flash_deal_alert_twd,
-            "short_trip_hard_cap_twd": short_trip_hard_cap_twd,
             "hard_cap_twd": hard_cap_twd,
             "promo_alert_airports": promo_alert_airports,
             "audit_max_diff_twd": audit_max_diff_twd,
@@ -3797,7 +4003,7 @@ def main() -> int:
         f"✨ 黃金 A進B出 {s['open_jaw_count']} 筆"
     )
     print(
-        f"- 全新破盤甜蜜價 (<NT${flash_deal_alert_twd:,})：{len(new_flash_deals)} 筆 ｜ "
+        f"- 全新破盤甜蜜價（廉航<NT${flash_deal_lcc_twd:,} / 傳航<NT${flash_deal_fs_twd:,}）：{len(new_flash_deals)} 筆 ｜ "
         f"🎯 YGJ/CTS 促銷價：{len(promo_airport_deals)} 筆 ｜ "
         f"🚫 超預算隱藏 {s['over_budget_hidden_count']} 筆 ｜ "
         f"🛑 雙向長轉機淘汰 {s['layover_rejected_count']} 筆 ｜ "
