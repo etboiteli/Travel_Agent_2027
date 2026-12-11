@@ -382,6 +382,22 @@ living_zones:
         local_transport_ref_twd: 4300
         local_transport_ref_label: "昇龍道／高山北陸周遊券 約 NT$4,300（名古屋→高山→白川鄉→金澤）"
         route_highlights: "名古屋 (NGO) → 高山老街 → 白川鄉合掌村 → 金澤 → 小松 (KMQ)"
+      - id: "hokuriku_kmq_ngo"
+        name: "昇龍道反向 A進B出：小松進／名古屋出"
+        tiers: ["medium_5_9", "large_9_14"]
+        entry: "KMQ"
+        exit: "NGO"
+        local_transport_ref_twd: 4300
+        local_transport_ref_label: "昇龍道／高山北陸周遊券 約 NT$4,300（金澤→白川鄉→高山→名古屋）"
+        route_highlights: "小松 (KMQ) → 金澤兼六園 → 白川鄉合掌村 → 高山老街 → 名古屋 (NGO)"
+      - id: "hokuriku_toy_ngo"
+        name: "立山黑部昇龍道 A進B出：富山進／名古屋出"
+        tiers: ["medium_5_9", "large_9_14"]
+        entry: "TOY"
+        exit: "NGO"
+        local_transport_ref_twd: 4300
+        local_transport_ref_label: "昇龍道／高山北陸周遊券 約 NT$4,300（富山→立山黑部／白川鄉→高山→名古屋）"
+        route_highlights: "富山 (TOY) → 立山黑部／雨晴海岸 → 白川鄉合掌村 → 高山老街 → 名古屋 (NGO)"
       - id: "hokuriku_kix_kmq"
         name: "關西北陸雙城 A進B出：大阪進／小松出"
         tiers: ["medium_5_9", "large_9_14"]
@@ -901,17 +917,63 @@ windows:
     leave_hint: "秋季紅葉週末快閃+請2天（自動比價週五去週一回 vs 週六去週二回）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
 
-  # === 5–9 天深度多點 ===
+  # === 5–9 天深度多點（全年非連假月份補齊五去三回 6天 / 四去三回 7天雙切入日比價）===
+  - id: "med_feb"
+    name: "中圈 [2月下旬初春 6–7天]"
+    month_key: "2027-02"
+    month_label: "2027-02 初春"
+    tier: "medium_5_9"
+    depart_date: "2027-02-19"
+    return_date: "2027-02-24"
+    date_pairs:
+      - { depart: "2027-02-19", return: "2027-02-24", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-02-18", return: "2027-02-24", days: 7, label: "週四去～週三回 (7天)" }
+    days: 6
+    leave_hint: "避開農曆春節 (2/6~2/10)，自動比價週五去週三回 (6天) vs 週四去週三回 (7天)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
   - id: "med_mar"
-    name: "中圈 [3月早春乾季 7天]"
+    name: "中圈 [3月早春 6–7天]"
     month_key: "2027-03"
     month_label: "2027-03 早春"
     tier: "medium_5_9"
-    depart_date: "2027-03-13"
-    return_date: "2027-03-19"
-    days: 7
-    leave_hint: "早春請 5 天＋週末 7 天（峴港中越深度乾季首選／日本早春花季）"
-    zones: ["danang", "sanin", "hokuriku", "sichuan"]
+    depart_date: "2027-03-19"
+    return_date: "2027-03-24"
+    date_pairs:
+      - { depart: "2027-03-19", return: "2027-03-24", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-03-18", return: "2027-03-24", days: 7, label: "週四去～週三回 (7天)" }
+      - { depart: "2027-03-13", return: "2027-03-19", days: 7, label: "週六去～週五回 (7天)" }
+    days: 6
+    leave_hint: "早春花季與峴港乾季，自動比價五去三回 6天 / 四去三回 7天 / 03/13~03/19 7天"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
+  - id: "med_apr"
+    name: "中圈 [4月下旬晚櫻 6–7天]"
+    month_key: "2027-04"
+    month_label: "2027-04 春季"
+    tier: "medium_5_9"
+    depart_date: "2027-04-16"
+    return_date: "2027-04-21"
+    date_pairs:
+      - { depart: "2027-04-16", return: "2027-04-21", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-04-15", return: "2027-04-21", days: 7, label: "週四去～週三回 (7天)" }
+    days: 6
+    leave_hint: "4月下旬晚櫻與立山黑部開山，自動比價週五去週三回 (6天) vs 週四去週三回 (7天)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
+  - id: "med_may"
+    name: "中圈 [5月新綠淡季 6–7天]"
+    month_key: "2027-05"
+    month_label: "2027-05 新綠"
+    tier: "medium_5_9"
+    depart_date: "2027-05-14"
+    return_date: "2027-05-19"
+    date_pairs:
+      - { depart: "2027-05-14", return: "2027-05-19", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-05-13", return: "2027-05-19", days: 7, label: "週四去～週三回 (7天)" }
+    days: 6
+    leave_hint: "5月新綠淡季避開黃金週，自動比價週五去週三回 (6天) vs 週四去週三回 (7天)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
 
   - id: "med_dragon"
     name: "中圈 [端午檔期 8天]"
@@ -935,36 +997,96 @@ windows:
     leave_hint: "請一週+前後週末 8 天（支援雙城 ✨ 黃金 A進B出）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
 
+  - id: "med_aug"
+    name: "中圈 [8月盛夏避暑 6–7天]"
+    month_key: "2027-08"
+    month_label: "2027-08 盛夏"
+    tier: "medium_5_9"
+    depart_date: "2027-08-13"
+    return_date: "2027-08-18"
+    date_pairs:
+      - { depart: "2027-08-13", return: "2027-08-18", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-08-12", return: "2027-08-18", days: 7, label: "週四去～週三回 (7天)" }
+    days: 6
+    leave_hint: "8月盛夏避暑與峴港海島，自動比價週五去週三回 (6天) vs 週四去週三回 (7天)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
   - id: "med_nov"
-    name: "中圈 [11月秋楓短假 6天]"
+    name: "中圈 [11月秋楓 6–7天]"
     month_key: "2027-11"
     month_label: "2027-11 秋楓"
     tier: "medium_5_9"
-    depart_date: "2027-11-06"
-    return_date: "2027-11-11"
+    depart_date: "2027-11-05"
+    return_date: "2027-11-10"
+    date_pairs:
+      - { depart: "2027-11-05", return: "2027-11-10", days: 6, label: "週五去～週三回 (6天)" }
+      - { depart: "2027-11-04", return: "2027-11-10", days: 7, label: "週四去～週三回 (7天)" }
+      - { depart: "2027-11-06", return: "2027-11-11", days: 6, label: "週六去～週四回 (6天)" }
     days: 6
-    leave_hint: "請4天+週末 6 天（山陰紅葉松葉蟹／北陸東北晚秋／中越深度）"
-    zones: ["sanin", "hokuriku", "tohoku", "danang"]
+    leave_hint: "11月秋楓松葉蟹季，自動比價五去三回 6天 / 四去三回 7天 / 11/06~11/11 6天"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
 
-  # === 9–14 天大縱走 ===
+  # === 9–14 天大縱走（四大國定連假前後延伸 10～14 天，十月初日越解禁）===
+  - id: "large_qingming"
+    name: "大圈 [清明前後 10–14天]"
+    month_key: "2027-04"
+    month_label: "2027-04 春季"
+    tier: "large_9_14"
+    depart_date: "2027-04-05"
+    return_date: "2027-04-14"
+    date_pairs:
+      - { depart: "2027-04-05", return: "2027-04-14", days: 10, label: "10天錯峰" }
+      - { depart: "2027-04-03", return: "2027-04-16", days: 14, label: "14天連假全包" }
+    days: 10
+    leave_hint: "清明前後櫻花大縱走：自動比價 04/05~04/14 (10天錯峰) vs 04/03~04/16 (14天連假全包)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
+  - id: "large_dragon"
+    name: "大圈 [端午前後 10–13天]"
+    month_key: "2027-06"
+    month_label: "2027-06 端午"
+    tier: "large_9_14"
+    depart_date: "2027-06-03"
+    return_date: "2027-06-12"
+    date_pairs:
+      - { depart: "2027-06-03", return: "2027-06-12", days: 10, label: "10天週四錯峰" }
+      - { depart: "2027-06-05", return: "2027-06-17", days: 13, label: "13天橫跨端午" }
+    days: 10
+    leave_hint: "端午前後初夏大縱走：自動比價 06/03~06/12 (10天週四錯峰) vs 06/05~06/17 (13天橫跨端午)"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
+
   - id: "large_midautumn"
-    name: "大圈 [中秋/教師節 9天]"
+    name: "大圈 [中秋＋教師節 14天滿編]"
     month_key: "2027-09"
     month_label: "2027-09 中秋"
     tier: "large_9_14"
-    depart_date: "2027-09-18"
-    return_date: "2027-09-26"
-    days: 9
-    leave_hint: "中秋/教師節 9 天（完美避開中國 9/30~10/7 十一連假）"
+    depart_date: "2027-09-15"
+    return_date: "2027-09-28"
+    days: 14
+    leave_hint: "中秋＋教師節 14 天滿編大縱走（全生活圈，完美避開中國 9/30~10/7 十一連假）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]
 
-  - id: "large_oct"
-    name: "大圈 [雙十/光復秋楓 10天]"
+  - id: "large_oct_early"
+    name: "大圈 [十月初連假＋雙十 11–14天・日越專屬]"
     month_key: "2027-10"
     month_label: "2027-10 雙十"
     tier: "large_9_14"
-    depart_date: "2027-10-16"
+    depart_date: "2027-10-01"
+    return_date: "2027-10-11"
+    date_pairs:
+      - { depart: "2027-10-01", return: "2027-10-11", days: 11, label: "11天（10/01～10/11）" }
+      - { depart: "2027-09-29", return: "2027-10-12", days: 14, label: "14天（09/29～10/12）" }
+    days: 11
+    leave_hint: "十月初連假＋雙十 11–14 天日越專屬大縱走（日本與越南十月初照常抓價不避開）"
+    zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang"]
+
+  - id: "large_oct_late"
+    name: "大圈 [雙十後至光復節 14天滿編]"
+    month_key: "2027-10"
+    month_label: "2027-10 雙十"
+    tier: "large_9_14"
+    depart_date: "2027-10-12"
     return_date: "2027-10-25"
-    days: 10
-    leave_hint: "雙十/光復秋楓 10 天（避開中國 9/30~10/7 十一連假）"
+    days: 14
+    leave_hint: "雙十後至光復節 14 天滿編大縱走（全生活圈含大陸東北與川西，完美避開中國十一連假）"
     zones: ["tohoku", "hokuriku", "sanin", "hokkaido", "danang", "cn_northeast", "sichuan"]

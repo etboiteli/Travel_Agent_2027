@@ -560,6 +560,60 @@ def expand_short_trip_date_pairs(
     return expanded
 
 
+def expand_window_date_pairs(
+    win: dict[str, Any],
+    *,
+    blackout_ranges: list[tuple[str, str]] | None = None,
+) -> list[dict[str, Any]]:
+    """
+    將中圈 (medium_5_9) 與大圈 (large_9_14) 時間窗展開為多組切入日比價清單：
+    - 若設定檔提供 `date_pairs`，逐組驗證避開 blackout 並計算精確天數與標籤。
+    - 否則回傳主 `depart_date` ~ `return_date`。
+    """
+    raw_pairs = list(
+        win.get("date_pairs")
+        or [
+            {
+                "depart": str(win["depart_date"]),
+                "return": str(win["return_date"]),
+                "days": int(win["days"]),
+                "label": "",
+            }
+        ]
+    )
+    expanded: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    blackouts = blackout_ranges or []
+
+    for rp in raw_pairs:
+        dep_s = str(rp["depart"])
+        ret_s = str(rp["return"])
+        key = (dep_s, ret_s)
+        if key in seen:
+            continue
+        if any(dates_overlap(dep_s, ret_s, b_start, b_end) for b_start, b_end in blackouts):
+            continue
+        seen.add(key)
+        d1 = date.fromisoformat(dep_s)
+        d2 = date.fromisoformat(ret_s)
+        off = max(1, (d2 - d1).days)
+        days_inclusive = int(rp.get("days") or (off + 1))
+        lbl = str(rp.get("label") or "")
+        if not lbl and len(raw_pairs) > 1:
+            lbl = f"週{WEEKDAY_ZH[d1.weekday()]}去～週{WEEKDAY_ZH[d2.weekday()]}回 ({days_inclusive}天)"
+        expanded.append(
+            {
+                "depart": dep_s,
+                "return": ret_s,
+                "offset_days": off,
+                "days": days_inclusive,
+                "label": lbl,
+            }
+        )
+
+    return expanded
+
+
 def build_anchor_extension_pairs(
     anchor_depart: str,
     flash_offset_days: int,
@@ -1543,11 +1597,14 @@ def select_valid_roundtrip_candidates(
     long_min_h: float = 6.0,
     long_max_h: float = 28.0,
     other_max_h: float = 4.5,
+    lcc_keywords: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """
     對所有候選去程航班執行「最多 1 次轉機 ＋ 單向長轉機 Day Tour（>6h 且另一趟 <=4.5h）」檢核：
     - 若最便宜航班雙向皆 >6h 或另一趟 >4.5h，記錄剔除原因並自動往後尋找下一個符合規則之航班，避免航線空白。
     - 若主選為去程長轉機 Day Tour，額外挑選 1 筆預算內順暢/直飛備選方便比較。
+    - 若主選為廉價航空 (LCC) 且提供 lcc_keywords，額外挑選 1 筆預算內最便宜且符合轉機規則之傳統航空 (Full-Service) 代表，
+      確保前端「✈️ 傳統航空（含23kg託運）」篩選器完整呈現華航／星宇／長榮／日航／國泰等實價。
     回傳 (accepted_candidates, rejection_reasons)。
     """
     accepted: list[dict[str, Any]] = []
@@ -1659,6 +1716,98 @@ def select_valid_roundtrip_candidates(
                         "direction": "",
                         "other_leg_h": None,
                         "is_secondary": True,
+                        "is_full_service_alt": False,
+                    }
+                )
+                break
+
+    # 若主選為廉價航空且尚未收錄傳統航空，額外挑選 1 筆預算內最便宜且合規的傳統航空 (is_lcc=False) 供雙軌比價與前端篩選
+    if lcc_keywords and all(is_lcc_airline(c["flight"].airlines, lcc_keywords) for c in accepted):
+        used_indices = {int(c["opt_idx"]) for c in accepted}
+        for idx, opt in enumerate(all_options):
+            if idx in used_indices:
+                continue
+            if opt.per_person_price_twd >= hard_cap_twd:
+                continue
+            if is_lcc_airline(opt.airlines, lcc_keywords):
+                continue
+            out_lv_mins = opt.layover.minutes if (opt.stops >= 1 and opt.layover is not None) else 0
+            out_lv_h = round(out_lv_mins / 60.0, 1) if out_lv_mins > 0 else 0.0
+            if opt.stops >= 1 and out_lv_mins > long_min_mins:
+                min_ret_h = _min_return_layover_hours(ret_ow_options, opt.airlines)
+                if min_ret_h is not None:
+                    verdict, dir_lbl, _ = evaluate_roundtrip_layover_combo(
+                        out_lv_h,
+                        min_ret_h,
+                        long_min_hours=long_min_h,
+                        long_max_hours=long_max_h,
+                        other_max_hours=other_max_h,
+                    )
+                    if verdict.startswith("REJECT"):
+                        continue
+                    accepted.append(
+                        {
+                            "opt_idx": idx,
+                            "flight": opt,
+                            "layover_source": opt.layover,
+                            "direction": dir_lbl or "去程",
+                            "other_leg_h": min_ret_h,
+                            "is_secondary": True,
+                            "is_full_service_alt": True,
+                        }
+                    )
+                    break
+                if out_lv_h > long_max_h:
+                    continue
+                accepted.append(
+                    {
+                        "opt_idx": idx,
+                        "flight": opt,
+                        "layover_source": opt.layover,
+                        "direction": "去程",
+                        "other_leg_h": None,
+                        "is_secondary": True,
+                        "is_full_service_alt": True,
+                    }
+                )
+                break
+            else:
+                if opt.stops >= 1 and ret_ow_options:
+                    min_ret_h = _min_return_layover_hours(ret_ow_options, opt.airlines)
+                    if min_ret_h is not None and min_ret_h > long_min_h:
+                        verdict, dir_lbl, _ = evaluate_roundtrip_layover_combo(
+                            out_lv_h,
+                            min_ret_h,
+                            long_min_hours=long_min_h,
+                            long_max_hours=long_max_h,
+                            other_max_hours=other_max_h,
+                        )
+                        if verdict.startswith("REJECT"):
+                            continue
+                        ret_long_opt = _find_return_long_stopover(
+                            ret_ow_options, opt.airlines, min_h=long_min_h, max_h=long_max_h
+                        )
+                        accepted.append(
+                            {
+                                "opt_idx": idx,
+                                "flight": opt,
+                                "layover_source": ret_long_opt.layover if (ret_long_opt and ret_long_opt.layover) else opt.layover,
+                                "direction": dir_lbl or "回程",
+                                "other_leg_h": out_lv_h,
+                                "is_secondary": True,
+                                "is_full_service_alt": True,
+                            }
+                        )
+                        break
+                accepted.append(
+                    {
+                        "opt_idx": idx,
+                        "flight": opt,
+                        "layover_source": opt.layover if opt.stops >= 1 else None,
+                        "direction": "",
+                        "other_leg_h": None,
+                        "is_secondary": True,
+                        "is_full_service_alt": True,
                     }
                 )
                 break
@@ -2073,7 +2222,10 @@ def filter_purchasable_proposals(
             continue
         days_raw = r.get("days")
         days_val = int(days_raw) if days_raw is not None and str(days_raw).strip() != "" else None
-        is_short = (r.get("tier") == "small_3_5") or (days_val is not None and days_val <= 5)
+        if days_val is not None:
+            is_short = days_val <= 5
+        else:
+            is_short = r.get("tier") == "small_3_5"
         if is_short and price_val > short_trip_hard_cap_twd:
             continue
         if (not is_short) and price_val >= hard_cap_twd:
@@ -2389,7 +2541,14 @@ def _emit_roundtrip_cards(
     zone_icon = zone.get("icon", "✈️")
     is_china = zone.get("country") == "CN"
     is_class_b_inland = is_china and (code in class_b_airports)
-    is_short_trip = (tier_key == "small_3_5") or (trip_days <= 5)
+    # 嚴格以實際行程天數 trip_days 判定短途快閃 (<= 5 天維持 NT$8,000 硬上限)；
+    # 凡實際天數 >= 6 天（含短途時間窗展開 +5 天形成的 6 天）自動升級歸入 medium_5_9，適用 6 天以上分級標準。
+    is_short_trip = trip_days <= 5
+    if tier_key == "small_3_5" and trip_days >= 6:
+        tier_key = "medium_5_9" if trip_days <= 9 else "large_9_14"
+        if tier_label in ("3–5天快閃", "small_3_5"):
+            tier_label = "5–9天深度多點" if tier_key == "medium_5_9" else "9–14天大縱走"
+        win_name = re.sub(r"\d+天", f"{trip_days}天", win_name)
     effective_cap = (short_trip_hard_cap_twd + 1) if is_short_trip else hard_cap_twd
     origin_badge = "[TSA 松山出發]" if dep_origin == "TSA" else "[TPE 桃園出發]"
     ref_twd, ref_label = resolve_local_transport_ref(ap, tier_key)
@@ -2418,6 +2577,7 @@ def _emit_roundtrip_cards(
         long_min_h=long_layover_min_h,
         long_max_h=long_layover_max_h,
         other_max_h=other_max_h,
+        lcc_keywords=lcc_keywords,
     )
     for reason in rej_reasons:
         layover_rejected.append(
@@ -2469,6 +2629,9 @@ def _emit_roundtrip_cards(
                 best_class_b_over_cap_box[0] = {
                     "origin": dep_origin,
                     "origin_badge": origin_badge,
+                    "tier_key": tier_key,
+                    "tier_label": tier_label,
+                    "days": trip_days,
                     "depart_date": use_depart,
                     "return_date": use_return,
                     "travel_dates": use_travel_dates,
@@ -2501,7 +2664,14 @@ def _emit_roundtrip_cards(
             else build_layover_plan(layover_minutes=None)
         )
 
-        dedup_key = (dep_origin, code, code, use_depart, use_return, str(lplan.get("kind", "direct")))
+        dedup_key = (
+            dep_origin,
+            code,
+            code,
+            use_depart,
+            use_return,
+            f"{lplan.get('kind', 'direct')}:{'lcc' if lcc else 'fs'}",
+        )
         if visible and dedup_key in emitted_dedup_keys:
             continue
 
@@ -2542,7 +2712,8 @@ def _emit_roundtrip_cards(
 
         role_label = {"core": "直飛核心", "peripheral": "周邊直飛", "hub": "長線樞紐"}.get(role, "直飛")
         ext_suffix = f"・跨週+{anchor_offset_days}天" if (is_anchor_extended and anchor_offset_days) else ""
-        sec_suffix = f"・{lplan['tag']}" if (is_secondary and lplan["tag"]) else ""
+        fs_suffix = "・傳統航空" if bool(cand.get("is_full_service_alt")) else ""
+        sec_suffix = f"・{lplan['tag']}" if (is_secondary and not fs_suffix and lplan["tag"]) else ""
         item = {
             "timestamp": run_timestamp,
             "window_id": win_id,
@@ -2570,7 +2741,7 @@ def _emit_roundtrip_cards(
             "radius_note": radius_note,
             "proposal_type": "round_trip",
             "airport_role": role,
-            "proposal_title": f"{origin_badge} {role_label}：{ap['name']} ({code}){ext_suffix}{sec_suffix}",
+            "proposal_title": f"{origin_badge} {role_label}：{ap['name']} ({code}){ext_suffix}{fs_suffix}{sec_suffix}",
             "route": f"{dep_origin}-{code}",
             "entry_airport": code,
             "exit_airport": code,
@@ -2757,14 +2928,11 @@ def main() -> int:
 
     client = FlightQueryClient(defaults, max_layover_minutes=max_layover_minutes)
 
-    # 預先展開各時間窗之查詢組合
+    # 預先展開各時間窗之查詢組合（短途快閃展開 +3/+4/+5 與週六切入；中圈與大圈支援多組 date_pairs 自動比價）
     win_date_pairs_map: dict[str, list[dict[str, Any]]] = {}
     for win in windows:
         win_id = win["id"]
         tier_key = win["tier"]
-        depart_date = str(win["depart_date"])
-        return_date = str(win["return_date"])
-        days = int(win["days"])
         if tier_key == "small_3_5":
             win_date_pairs_map[win_id] = expand_short_trip_date_pairs(
                 win,
@@ -2772,10 +2940,10 @@ def main() -> int:
                 blackout_ranges=[(cny_blackout["start"], cny_blackout["end"])],
             )
         else:
-            off = max(1, (date.fromisoformat(return_date) - date.fromisoformat(depart_date)).days)
-            win_date_pairs_map[win_id] = [
-                {"depart": depart_date, "return": return_date, "offset_days": off, "days": days, "label": ""}
-            ]
+            win_date_pairs_map[win_id] = expand_window_date_pairs(
+                win,
+                blackout_ranges=[(cny_blackout["start"], cny_blackout["end"])],
+            )
 
     # === Phase 1: 並發預抓所有時間窗與 A進B出 multi-city 查詢 ===
     phase1_queries: list[tuple[str, list[tuple[str, str, str]], int | None]] = []
@@ -2787,16 +2955,14 @@ def main() -> int:
         depart_date = str(win["depart_date"])
         return_date = str(win["return_date"])
         days = int(win["days"])
-        if dates_overlap(depart_date, return_date, cny_blackout["start"], cny_blackout["end"]):
-            continue
         date_pairs = win_date_pairs_map[win_id]
+        if not date_pairs:
+            continue
         for zone_id in win.get("zones", []):
             if zone_id not in living_zones:
                 continue
             zone = living_zones[zone_id]
             is_china = zone.get("country") == "CN"
-            if is_china and dates_overlap(depart_date, return_date, cn_blackout["start"], cn_blackout["end"]):
-                continue
             zone_default_origins = list(zone.get("origins") or (china_origins if is_china else [origin]))
             zone_max_stops = int(zone.get("max_stops", china_max_stops if is_china else defaults.get("max_stops", 1)))
             airports_to_query = _resolve_zone_airports(
@@ -2827,13 +2993,16 @@ def main() -> int:
                 for loop in zone.get("open_jaw_routes", []):
                     if tier_key not in loop.get("tiers", []):
                         continue
-                    phase1_queries.append(
-                        (
-                            "multi-city",
-                            [(depart_date, origin, loop["entry"]), (return_date, loop["exit"], origin)],
-                            zone_max_stops,
+                    for dp in date_pairs:
+                        if is_china and dates_overlap(dp["depart"], dp["return"], cn_blackout["start"], cn_blackout["end"]):
+                            continue
+                        phase1_queries.append(
+                            (
+                                "multi-city",
+                                [(str(dp["depart"]), origin, loop["entry"]), (str(dp["return"]), loop["exit"], origin)],
+                                zone_max_stops,
+                            )
                         )
-                    )
 
     print(f"[Phase 1] 並發預抓主時間窗與短途 +3/+4/+5 組合（去重前 {len(phase1_queries)} 筆，workers={DEFAULT_MAX_WORKERS}）...")
     client.prefetch(phase1_queries, max_workers=DEFAULT_MAX_WORKERS)
@@ -2962,7 +3131,14 @@ def main() -> int:
     network_error_count = 0
     total_attempts = 0
 
-    for win in windows:
+    # 優先處理 medium_5_9 與 large_9_14，再處理 small_3_5，
+    # 確保同為週五去～週三回 (6天) 時優先歸屬於專屬中圈時間窗，並由 emitted_dedup_keys 自動去重。
+    ordered_windows = [
+        *[w for w in windows if w.get("tier") != "small_3_5"],
+        *[w for w in windows if w.get("tier") == "small_3_5"],
+    ]
+
+    for win in ordered_windows:
         win_id = win["id"]
         win_name = win["name"]
         tier_key = win["tier"]
@@ -2976,12 +3152,17 @@ def main() -> int:
         date_pairs = win_date_pairs_map[win_id]
         days = int(win["days"])
 
-        if dates_overlap(depart_date, return_date, cny_blackout["start"], cny_blackout["end"]):
+        if not date_pairs:
             print(f"\n[跳過] {win_name} 與農曆春節尖峰 ({cny_blackout['start']}~{cny_blackout['end']}) 重疊。")
             continue
 
         travel_dates_short = format_date_range_with_weekday(depart_date, return_date)
-        pair_hint = f"｜短途快閃(+{'/+'.join(str(x) for x in flash_offsets)}天＋週六切入)" if tier_key == "small_3_5" else ""
+        if tier_key == "small_3_5":
+            pair_hint = f"｜短途快閃(+{'/+'.join(str(x) for x in flash_offsets)}天＋週六切入)"
+        elif len(date_pairs) > 1:
+            pair_hint = f"｜多切入日比價 ({len(date_pairs)}組)"
+        else:
+            pair_hint = ""
         print(f"\n>>> {win_name} ({travel_dates_short} | {tier_label}{pair_hint})")
 
         for zone_id in win.get("zones", []):
@@ -2997,7 +3178,12 @@ def main() -> int:
             zone_max_stops = int(zone.get("max_stops", china_max_stops if is_china else defaults.get("max_stops", 1)))
             radius_note = zone.get("radius_notes", {}).get(tier_key, zone.get("subtitle", ""))
 
-            if is_china and dates_overlap(depart_date, return_date, cn_blackout["start"], cn_blackout["end"]):
+            valid_zone_pairs = [
+                dp
+                for dp in date_pairs
+                if not (is_china and dates_overlap(dp["depart"], dp["return"], cn_blackout["start"], cn_blackout["end"]))
+            ]
+            if not valid_zone_pairs:
                 print(f"  [跳過] {zone_name} 與中國十一連假 ({cn_blackout['start']}~{cn_blackout['end']}) 重疊。")
                 continue
 
@@ -3029,15 +3215,13 @@ def main() -> int:
                 ap_any_open = False
                 ap_any_under_cap = False
                 best_class_b_over_cap_box: list[dict[str, Any] | None] = [None]
-                first_unopen_pair = date_pairs[0]
+                first_unopen_pair = valid_zone_pairs[0]
                 first_unopen_url = ""
                 first_unopen_origin = ap_origins[0]
 
                 for dep_origin in ap_origins:
                     pair_results: list[tuple[dict[str, Any], FetchResult]] = []
-                    for dp in date_pairs:
-                        if is_china and dates_overlap(dp["depart"], dp["return"], cn_blackout["start"], cn_blackout["end"]):
-                            continue
+                    for dp in valid_zone_pairs:
                         total_attempts += 1
                         r_dp = client.query(
                             trip="round-trip",
@@ -3050,66 +3234,96 @@ def main() -> int:
 
                     if not pair_results:
                         continue
-                    chosen_pair, res = pick_best_date_pair_result(pair_results)
-                    if not first_unopen_url:
-                        first_unopen_pair = chosen_pair
-                        first_unopen_url = res.booking_url
-                        first_unopen_origin = dep_origin
 
-                    if res.status != "OPEN" or res.best_flight is None:
-                        continue
+                    # 短途時間窗展開 +3/+4/+5 天時，嚴格切分：
+                    # 1) 真正 3–5 天 (days <= 5) 挑選最低價並維持 <= NT$8,000 硬上限；
+                    # 2) +5 天展開形成 6 天以上 (days >= 6) 獨立挑選最低價並自動升級歸入 medium_5_9 (6天以上標準)。
+                    # 中圈與大圈則從所有 date_pairs 挑選純來回裸票價最低組輸出。
+                    selected_buckets: list[tuple[dict[str, Any], FetchResult]] = []
+                    if tier_key == "small_3_5":
+                        short_pr = [(dp, r) for dp, r in pair_results if int(dp.get("days", days)) <= 5]
+                        six_plus_pr = [(dp, r) for dp, r in pair_results if int(dp.get("days", days)) >= 6]
+                        if short_pr:
+                            selected_buckets.append(pick_best_date_pair_result(short_pr))
+                        if six_plus_pr:
+                            selected_buckets.append(pick_best_date_pair_result(six_plus_pr))
+                    else:
+                        selected_buckets.append(pick_best_date_pair_result(pair_results))
 
-                    ap_any_open = True
-                    open_airports_in_zone.add(code)
-                    pair_days = int(chosen_pair.get("days", days))
+                    for chosen_pair, res in selected_buckets:
+                        if not first_unopen_url:
+                            first_unopen_pair = chosen_pair
+                            first_unopen_url = res.booking_url
+                            first_unopen_origin = dep_origin
 
-                    _, under_cap = _emit_roundtrip_cards(
-                        client=client,
-                        defaults=defaults,
-                        run_timestamp=run_timestamp,
-                        win_id=win_id,
-                        win_name=win_name,
-                        month_key=month_key,
-                        month_label=month_label,
-                        leave_hint=win.get("leave_hint", ""),
-                        tier_key=tier_key,
-                        tier_label=tier_label,
-                        trip_days=pair_days,
-                        use_depart=str(chosen_pair["depart"]),
-                        use_return=str(chosen_pair["return"]),
-                        entry_pattern_label=str(chosen_pair.get("label", "")),
-                        zone_id=zone_id,
-                        zone=zone,
-                        ap=ap,
-                        dep_origin=dep_origin,
-                        res=res,
-                        zone_max_stops=zone_max_stops,
-                        sweet_spot_max=sweet_spot_max,
-                        short_trip_hard_cap_twd=short_trip_hard_cap_twd,
-                        hard_cap_twd=hard_cap_twd,
-                        lcc_keywords=lcc_keywords,
-                        class_b_airports=class_b_airports,
-                        china_fare_tip=china_fare_tip,
-                        long_layover_min_h=long_layover_min_h,
-                        long_layover_max_h=long_layover_max_h,
-                        other_max_h=other_max_h,
-                        transit_city_guides=transit_city_guides,
-                        is_anchor_extended=False,
-                        anchor_offset_days=None,
-                        emitted_dedup_keys=emitted_dedup_keys,
-                        csv_rows=csv_rows,
-                        visible_proposals=visible_proposals,
-                        over_budget_hidden=over_budget_hidden,
-                        layover_rejected=layover_rejected,
-                        best_class_b_over_cap_box=best_class_b_over_cap_box,
-                    )
-                    if under_cap:
-                        ap_any_under_cap = True
+                        if res.status != "OPEN" or res.best_flight is None:
+                            continue
+
+                        ap_any_open = True
+                        open_airports_in_zone.add(code)
+                        pair_days = int(chosen_pair.get("days", days))
+                        eff_tier_key = tier_key
+                        eff_win_name = win_name
+                        if eff_tier_key == "small_3_5" and pair_days >= 6:
+                            eff_tier_key = "medium_5_9" if pair_days <= 9 else "large_9_14"
+                            eff_win_name = re.sub(r"\d+天", f"{pair_days}天", win_name)
+                        eff_tier_label = tiers.get(eff_tier_key, {}).get("label", eff_tier_key)
+
+                        _, under_cap = _emit_roundtrip_cards(
+                            client=client,
+                            defaults=defaults,
+                            run_timestamp=run_timestamp,
+                            win_id=win_id,
+                            win_name=eff_win_name,
+                            month_key=month_key,
+                            month_label=month_label,
+                            leave_hint=win.get("leave_hint", ""),
+                            tier_key=eff_tier_key,
+                            tier_label=eff_tier_label,
+                            trip_days=pair_days,
+                            use_depart=str(chosen_pair["depart"]),
+                            use_return=str(chosen_pair["return"]),
+                            entry_pattern_label=str(chosen_pair.get("label", "")),
+                            zone_id=zone_id,
+                            zone=zone,
+                            ap=ap,
+                            dep_origin=dep_origin,
+                            res=res,
+                            zone_max_stops=zone_max_stops,
+                            sweet_spot_max=sweet_spot_max,
+                            short_trip_hard_cap_twd=short_trip_hard_cap_twd,
+                            hard_cap_twd=hard_cap_twd,
+                            lcc_keywords=lcc_keywords,
+                            class_b_airports=class_b_airports,
+                            china_fare_tip=china_fare_tip,
+                            long_layover_min_h=long_layover_min_h,
+                            long_layover_max_h=long_layover_max_h,
+                            other_max_h=other_max_h,
+                            transit_city_guides=transit_city_guides,
+                            is_anchor_extended=False,
+                            anchor_offset_days=None,
+                            emitted_dedup_keys=emitted_dedup_keys,
+                            csv_rows=csv_rows,
+                            visible_proposals=visible_proposals,
+                            over_budget_hidden=over_budget_hidden,
+                            layover_rejected=layover_rejected,
+                            best_class_b_over_cap_box=best_class_b_over_cap_box,
+                        )
+                        if under_cap:
+                            ap_any_under_cap = True
 
                 # 6天以上大陸 B 類內陸線若遠期全價 >= 2萬 且無 <2萬方案 -> 發出「智慧買點卡片」
                 best_class_b_over_cap = best_class_b_over_cap_box[0]
-                if (tier_key != "small_3_5" and days > 5) and is_class_b_inland and (not ap_any_under_cap) and best_class_b_over_cap is not None:
+                if (
+                    best_class_b_over_cap is not None
+                    and int(best_class_b_over_cap.get("days", days)) > 5
+                    and is_class_b_inland
+                    and (not ap_any_under_cap)
+                ):
                     binfo = best_class_b_over_cap
+                    b_tier_key = str(binfo.get("tier_key", tier_key))
+                    b_tier_label = str(binfo.get("tier_label", tier_label))
+                    b_days = int(binfo.get("days", days))
                     buy_iso, buy_lbl = compute_smart_buy_date(binfo["depart_date"], lead_days=smart_lead_days)
                     smart_item = {
                         "timestamp": run_timestamp,
@@ -3124,9 +3338,9 @@ def main() -> int:
                         "origin_badge": binfo["origin_badge"],
                         "tsa_advantage_note": "",
                         "tsa_diff_vs_tpe_twd": None,
-                        "tier": tier_key,
-                        "tier_label": tier_label,
-                        "days": days,
+                        "tier": b_tier_key,
+                        "tier_label": b_tier_label,
+                        "days": b_days,
                         "leave_hint": win.get("leave_hint", ""),
                         "depart_date": binfo["depart_date"],
                         "return_date": binfo["return_date"],
@@ -3189,7 +3403,7 @@ def main() -> int:
 
                 # 尚未開賣 (NOT_OPEN_YET) 或未抓到實際票價之組合直接略過，不產生無票價占位卡片。
 
-            # 5–9天深度多點 & 9–14天大縱走：查詢 ✨ 黃金 A進B出
+            # 5–9天深度多點 & 9–14天大縱走：查詢 ✨ 黃金 A進B出（同步支援多組 date_pairs 自動比價最低者）
             if allow_open_jaw:
                 for loop in zone.get("open_jaw_routes", []):
                     if tier_key not in loop.get("tiers", []):
@@ -3198,68 +3412,89 @@ def main() -> int:
                     exit_c = loop["exit"]
                     ref_twd = int(loop.get("local_transport_ref_twd", 0))
                     ref_label = str(loop.get("local_transport_ref_label", ""))
-                    total_attempts += 1
 
                     allow_ow = bool(
                         (entry_c in open_airports_in_zone)
                         or (exit_c in open_airports_in_zone)
-                        or (entry_c in {"KIX", "TYO", "NGO", "CTS", "HKD", "OKJ", "YGJ"})
+                        or (entry_c in {"KIX", "TYO", "NGO", "KMQ", "TOY", "CTS", "HKD", "OKJ", "YGJ"})
                     )
-                    oj = evaluate_open_jaw(
-                        client=client,
-                        origin=origin,
-                        entry_code=entry_c,
-                        exit_code=exit_c,
-                        depart_date=depart_date,
-                        return_date=return_date,
-                        lcc_keywords=lcc_keywords,
-                        allow_oneway_fallback=allow_ow,
-                        max_stops=zone_max_stops,
-                        long_min_h=long_layover_min_h,
-                        long_max_h=long_layover_max_h,
-                        other_max_h=other_max_h,
-                        guides_cfg=transit_city_guides,
-                    )
-                    if oj["status"] == "NETWORK_ERROR":
-                        network_error_count += 1
-                    if oj["status"] != "OPEN" or oj["flight_price_twd"] is None:
+                    best_oj_pair: tuple[dict[str, Any], dict[str, Any]] | None = None
+                    for dp in valid_zone_pairs:
+                        total_attempts += 1
+                        oj_cand = evaluate_open_jaw(
+                            client=client,
+                            origin=origin,
+                            entry_code=entry_c,
+                            exit_code=exit_c,
+                            depart_date=str(dp["depart"]),
+                            return_date=str(dp["return"]),
+                            lcc_keywords=lcc_keywords,
+                            allow_oneway_fallback=allow_ow,
+                            max_stops=zone_max_stops,
+                            long_min_h=long_layover_min_h,
+                            long_max_h=long_layover_max_h,
+                            other_max_h=other_max_h,
+                            guides_cfg=transit_city_guides,
+                        )
+                        if oj_cand["status"] == "NETWORK_ERROR":
+                            network_error_count += 1
+                        if oj_cand["status"] != "OPEN" or oj_cand["flight_price_twd"] is None:
+                            continue
+                        if best_oj_pair is None:
+                            best_oj_pair = (dp, oj_cand)
+                        else:
+                            cur_best_oj = best_oj_pair[1]
+                            cand_key = (int(oj_cand["flight_price_twd"]), int(oj_cand.get("stops") or 0))
+                            best_key = (int(cur_best_oj["flight_price_twd"]), int(cur_best_oj.get("stops") or 0))
+                            if cand_key < best_key:
+                                best_oj_pair = (dp, oj_cand)
+
+                    if best_oj_pair is None:
                         continue
 
+                    chosen_dp, oj = best_oj_pair
+                    oj_depart = str(chosen_dp["depart"])
+                    oj_return = str(chosen_dp["return"])
+                    oj_days = int(chosen_dp.get("days", days))
+                    oj_dates_short = format_date_range_with_weekday(oj_depart, oj_return)
                     bare_fare = int(oj["flight_price_twd"])
                     bag_ref = estimate_baggage_reference(
                         is_lcc=bool(oj["is_lcc"]),
-                        days=days,
-                        depart_date=depart_date,
+                        days=oj_days,
+                        depart_date=oj_depart,
                         tier=tier_key,
                     )
                     price_tier = classify_airfare_tier(
                         bare_fare,
                         sweet_spot_max_twd=sweet_spot_max,
                         hard_cap_twd=hard_cap_twd,
-                        is_short_trip=(days <= 5),
+                        is_short_trip=(oj_days <= 5),
                         short_trip_hard_cap_twd=short_trip_hard_cap_twd,
                     )
                     visible = price_tier != "OVER_BUDGET"
                     lplan = oj["layover_plan"]
+                    oj_dedup_key = (origin, entry_c, exit_c, oj_depart, oj_return, str(lplan.get("kind", "direct")))
+                    if visible and oj_dedup_key in emitted_dedup_keys:
+                        continue
                     loop_item = {
                         "timestamp": run_timestamp,
                         "window_id": win_id,
                         "window": win_name,
                         "month_key": month_key,
                         "month_label": month_label,
-                        "entry_pattern_label": "",
+                        "entry_pattern_label": str(chosen_dp.get("label", "")),
                         "is_anchor_extended": False,
                         "anchor_offset_days": None,
                         "origin_airport": origin,
                         "origin_badge": "[TPE 桃園出發]",
                         "tier": tier_key,
                         "tier_label": tier_label,
-                        "days": days,
+                        "days": oj_days,
                         "leave_hint": win.get("leave_hint", ""),
-                        "depart_date": depart_date,
-                        "return_date": return_date,
-                        "travel_dates": f"{depart_date} ~ {return_date}",
-                        "travel_dates_short": travel_dates_short,
+                        "depart_date": oj_depart,
+                        "return_date": oj_return,
+                        "travel_dates": f"{oj_depart} ~ {oj_return}",
+                        "travel_dates_short": oj_dates_short,
                         "zone_id": zone_id,
                         "zone_name": zone_name,
                         "zone_icon": zone_icon,
@@ -3300,11 +3535,12 @@ def main() -> int:
                     }
                     csv_rows.append(loop_item)
                     if visible:
+                        emitted_dedup_keys.add(oj_dedup_key)
                         visible_proposals.append(loop_item)
                         badge = "🔥SWEET" if price_tier == "SWEET_SPOT" else "✅ACC"
                         tag_s = f" | {lplan['tag']}" if lplan["tag"] else ""
                         print(
-                            f"    ✨ A進B出 {entry_c}/{exit_c}: {badge} NT${bare_fare:,} | {bag_ref['label']} | {oj['airline']}{tag_s}"
+                            f"    ✨ A進B出 {entry_c}/{exit_c} {oj_dates_short} ({oj_days}天): {badge} NT${bare_fare:,} | {bag_ref['label']} | {oj['airline']}{tag_s}"
                         )
                     else:
                         over_budget_hidden.append(loop_item)
@@ -3539,6 +3775,7 @@ def main() -> int:
                 "tier": r["tier"],
                 "month_key": r["month_key"],
                 "proposal_type": r["proposal_type"],
+                "is_lcc": bool(r.get("is_lcc", False)),
             }
             for r in over_budget_hidden
         ],
