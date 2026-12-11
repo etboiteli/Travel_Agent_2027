@@ -56,7 +56,7 @@ jobs:
             git push
           fi
 
-      - name: Send email digest via GitHub Issue (09:05 CST / UTC 01:xx, manual, <NT$13,000 flash deal, or YGJ/CTS promo)
+      - name: Send email digest via GitHub Issue (09:05 CST / UTC 01:xx, manual, flash deal LCC<6k/FS<11k, or YGJ/CTS promo)
         uses: actions/github-script@v7
         with:
           script: |
@@ -90,7 +90,7 @@ jobs:
 
             if (!isMorningRun && !isManual && !hasFlashDeal && !hasPromoAirportDeal) {
               console.log(
-                `[防吵機制] 目前 UTC ${utcHour}:xx / 台灣時間 ${cstHour}:xx 非 09:05 班次，且未偵測到全新 <NT$13,000 破盤甜蜜價或米子 YGJ / 新千歲 CTS 促銷價；已安靜更新網頁儀表板（有效卡片 ${proposalsCount} 筆），不寄發通知信。`
+                `[防吵機制] 目前 UTC ${utcHour}:xx / 台灣時間 ${cstHour}:xx 非 09:05 班次，且未偵測到全新破盤甜蜜價（廉航<NT$6,000 / 傳航<NT$11,000）或米子 YGJ / 新千歲 CTS 促銷價；已安靜更新網頁儀表板（有效卡片 ${proposalsCount} 筆），不寄發通知信。`
               );
               return;
             }
@@ -106,15 +106,32 @@ jobs:
             const reasons = [];
             if (isManual) reasons.push('手動觸發 workflow_dispatch');
             if (isMorningRun) reasons.push(`台灣時間 09:05 每日班次 (UTC=${utcHour} / CST=${cstHour})`);
-            if (hasFlashDeal) reasons.push(`<NT$13,000 破盤甜蜜價 ${newFlashDeals.length} 筆`);
+            if (hasFlashDeal) reasons.push(`破盤甜蜜價 (廉航<6千/傳航<1.1萬) ${newFlashDeals.length} 筆`);
             if (hasPromoAirportDeal) reasons.push(`YGJ/CTS 促銷價 ${promoAirportDeals.length} 筆`);
 
             let title = `✈️ 2027 機票每日實價快報 (${today})`;
             if (!isMorningRun && !isManual) {
               const tags = [];
-              if (hasFlashDeal) tags.push(`<1.3萬破盤 ${newFlashDeals.length} 筆`);
+              if (hasFlashDeal) tags.push(`破盤甜蜜價 ${newFlashDeals.length} 筆`);
               if (hasPromoAirportDeal) tags.push(`YGJ/CTS促銷 ${promoAirportDeals.length} 筆`);
               title = `🚨 2027 即時特價警報 (${tags.join('｜')}｜${today})`;
+            }
+
+            // 防止 GitHub Issue body 超過 65,536 字元上限 (422 body is too long)：超過 50,000 字元自動截斷
+            const MAX_ISSUE_BODY_CHARS = 50000;
+            const headerBlock = `👋 @${owner} 最新 2027 機票實價追蹤快報已更新（有效可購方案共 **${proposalsCount}** 筆）。\n\n${healthText ? `> **自動對帳狀態**：${healthText}\n\n` : ''}`;
+            const footerBlock = `\n\n---\n🔗 **互動看盤網址**：${dashboardUrl}`;
+            let issueBody = `${headerBlock}${digest}${footerBlock}`;
+            if (issueBody.length > MAX_ISSUE_BODY_CHARS) {
+              const truncNotice = `\n\n...（完整清單請直接點擊下方互動看盤網址篩選查看）`;
+              const maxDigestLen = Math.max(0, MAX_ISSUE_BODY_CHARS - headerBlock.length - truncNotice.length - footerBlock.length);
+              let sliced = digest.slice(0, maxDigestLen);
+              const lastNl = sliced.lastIndexOf('\n');
+              if (lastNl > Math.floor(maxDigestLen * 0.7)) {
+                sliced = sliced.slice(0, lastNl);
+              }
+              issueBody = `${headerBlock}${sliced}${truncNotice}${footerBlock}`;
+              console.log(`[防溢位截斷] Issue body 超過 ${MAX_ISSUE_BODY_CHARS} 字元，已自動截斷至 ${issueBody.length} 字元。`);
             }
 
             // 1. 建立 Issue 並明確指派倉庫擁有者 (assignees: [owner]) 以觸發 GitHub 指派寄信通知
@@ -123,7 +140,7 @@ jobs:
               repo,
               title,
               assignees: [owner],
-              body: `👋 @${owner} 最新 2027 機票實價追蹤快報已更新（有效可購方案共 **${proposalsCount}** 筆）。\n\n${healthText ? `> **自動對帳狀態**：${healthText}\n\n` : ''}${digest}\n\n---\n🔗 **互動看盤網址**：${dashboardUrl}`
+              body: issueBody
             });
 
             // 2. 補發留言 (@mention 倉庫擁有者) 雙重確保 GitHub 寄送通知信至註冊 Gmail
