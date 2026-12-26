@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated_at": "2026-12-26 05:00:28 CST",
+    "updated_at": "2026-12-26 15:12:19 CST",
     "origin": "TPE",
     "adults": 1,
     "seat": "economy",
@@ -37,12 +37,12 @@
       "end": "2027-10-07",
       "reason": "避開中國十一連假 (9/30~10/7) 人潮與高價"
     },
-    "http_calls_made": 3047,
-    "elapsed_seconds": 190.6
+    "http_calls_made": 2753,
+    "elapsed_seconds": 148.0
   },
   "audit_health": {
-    "last_fetch_cst": "2026-12-26 05:00:28 CST",
-    "last_audit_cst": "2026-12-26 05:03:39 CST",
+    "last_fetch_cst": "2026-12-26 15:12:19 CST",
+    "last_audit_cst": "2026-12-26 15:14:47 CST",
     "status": "DEGRADED_SKIPPED",
     "summary_text": "⚠️ 對帳時 Google Flights 暫時無回應（跳過 7 筆，未誤刪任何卡片；保留既有 7 筆有效卡片）",
     "passed_count": 0,
@@ -64,7 +64,7 @@
     "anchor_extended_count": 2,
     "smart_timing_count": 0,
     "not_open_count": 0,
-    "over_budget_hidden_count": 6,
+    "over_budget_hidden_count": 0,
     "short_trip_hub_filtered_count": 60,
     "layover_rejected_count": 0,
     "audit_pruned_count": 0
@@ -1011,50 +1011,7 @@
       "return_booking_url": ""
     }
   ],
-  "over_budget_meta": [
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-02",
-      "proposal_type": "round_trip",
-      "is_lcc": true
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-03",
-      "proposal_type": "round_trip",
-      "is_lcc": false
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-04",
-      "proposal_type": "round_trip",
-      "is_lcc": false
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip",
-      "is_lcc": true
-    },
-    {
-      "zone_id": "hokuriku",
-      "tier": "small_3_5",
-      "month_key": "2027-05",
-      "proposal_type": "round_trip",
-      "is_lcc": true
-    },
-    {
-      "zone_id": "tohoku",
-      "tier": "small_3_5",
-      "month_key": "2027-07",
-      "proposal_type": "round_trip",
-      "is_lcc": true
-    }
-  ],
+  "over_budget_meta": [],
   "short_trip_hub_filtered": [
     {
       "zone_id": "tohoku",
