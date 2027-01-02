@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated_at": "2027-01-02 00:14:47 CST",
+    "updated_at": "2027-01-02 15:40:38 CST",
     "origin": "TPE",
     "adults": 1,
     "seat": "economy",
@@ -37,12 +37,12 @@
       "end": "2027-10-07",
       "reason": "避開中國十一連假 (9/30~10/7) 人潮與高價"
     },
-    "http_calls_made": 2651,
-    "elapsed_seconds": 137.4
+    "http_calls_made": 2690,
+    "elapsed_seconds": 139.3
   },
   "audit_health": {
-    "last_fetch_cst": "2027-01-02 00:14:47 CST",
-    "last_audit_cst": "2027-01-02 00:17:04 CST",
+    "last_fetch_cst": "2027-01-02 15:40:38 CST",
+    "last_audit_cst": "2027-01-02 15:42:58 CST",
     "status": "DEGRADED_SKIPPED",
     "summary_text": "⚠️ 對帳時 Google Flights 暫時無回應（跳過 10 筆，未誤刪任何卡片；保留既有 88 筆有效卡片）",
     "passed_count": 0,
